@@ -4,7 +4,7 @@ Plugin Name: Email Encoder Bundle
 Plugin URI: http://www.freelancephp.net/email-encoder
 Description: Protecting email-spamming by replacing them with one of the registered encoding-methods
 Author: Victor Villaverde Laan
-Version: 0.1
+Version: 0.11
 Author URI: http://www.freelancephp.net
 License: Dual licensed under the MIT and GPL licenses
 */
@@ -28,6 +28,7 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 	 * @var array
 	 */
 	var $wp_options = array(
+			'filter_widgets' => TRUE,
 			'filter_comments' => TRUE,
 			'form_on_site' => FALSE, // set encoder form on the website
 			'powered_by' => TRUE,
@@ -57,6 +58,10 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 		// also filter comments
 		if ( $this->options['filter_comments'] )
 			add_filter( 'comment_text', array( &$this, 'encode_filter' ), 100 );
+
+		// also filter widgets
+		if ( $this->options['filter_widgets'] )
+			add_filter( 'widget_text', array( &$this, 'encode_filter' ), 100 );
 
 		// add actions
 		add_action( 'admin_menu', array( &$this, 'admin_menu' ) );
@@ -158,11 +163,15 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 					</tr>
 					<tr>
 						<th><label for="<?php echo $this->prefix ?>options[replace_emails]"><?php _e( 'Replace plain text emails', $this->prefix ) ?></label></th>
-						<td><input type="checkbox" id="<?php echo $this->prefix ?>options[replace_emails]" name="<?php echo $this->prefix ?>options[replace_emails]" value="1" <?php checked('1', (int) $options['replace_emails']); ?> /> <span class="description"><?php _e( 'replacing plain text emails in the content to an encoded mailto link', $this->prefix ) ?></span></td>
+						<td><input type="checkbox" id="<?php echo $this->prefix ?>options[replace_emails]" name="<?php echo $this->prefix ?>options[replace_emails]" value="1" <?php checked('1', (int) $options['replace_emails']); ?> /> <span class="description"><?php _e( 'replacing plain text emails to an encoded mailto link', $this->prefix ) ?></span></td>
 					</tr>
 					<tr>
-						<th><label for="<?php echo $this->prefix ?>options[filter_comments]"><?php _e( 'Also filter comments', $this->prefix ) ?></label></th>
-						<td><input type="checkbox" id="<?php echo $this->prefix ?>options[filter_comments]" name="<?php echo $this->prefix ?>options[filter_comments]" value="1" <?php checked('1', (int) $options['filter_comments']); ?> /> <span class="description"><?php _e( 'also filter all comments for encoding', $this->prefix ) ?></span></td>
+						<th style="padding-top:25px"><label for="<?php echo $this->prefix ?>options[filter_comments]"><?php _e( 'Also filter comments', $this->prefix ) ?></label></th>
+						<td style="padding-top:25px"><input type="checkbox" id="<?php echo $this->prefix ?>options[filter_comments]" name="<?php echo $this->prefix ?>options[filter_comments]" value="1" <?php checked('1', (int) $options['filter_comments']); ?> /> <span class="description"><?php _e( 'also filter all comments for encoding', $this->prefix ) ?></span></td>
+					</tr>
+					<tr>
+						<th><label for="<?php echo $this->prefix ?>options[filter_widgets]"><?php _e( 'Also filter widgets', $this->prefix ) ?></label></th>
+						<td><input type="checkbox" id="<?php echo $this->prefix ?>options[filter_widgets]" name="<?php echo $this->prefix ?>options[filter_widgets]" value="1" <?php checked('1', (int) $options['filter_widgets']); ?> /> <span class="description"><?php _e( 'also filter widgets for encoding', $this->prefix ) ?></span></td>
 					</tr>
 					<tr>
 						<th style="padding-top:25px"><label for="<?php echo $this->prefix ?>options[form_on_site]"><?php _e( 'Encode form on your site', $this->prefix ) ?></label></th>
@@ -268,6 +277,7 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 			$this->options['encode_mailto'] = (int) $this->options['encode_mailto'];
 			$this->options['replace_emails'] = (int) $this->options['replace_emails'];
 			$this->options['filter_comments'] = (int) $this->options['filter_comments'];
+			$this->options['filter_widgets'] = (int) $this->options['filter_widgets'];
 			$this->options['form_on_site'] = (int) $this->options['form_on_site'];
 			$this->options['powered_by'] = (int) $this->options['powered_by'];
 		} else {
@@ -277,6 +287,7 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 			$this->options['encode_mailto'] = ! empty( $saved_options['encode_mailto'] );
 			$this->options['replace_emails'] = ! empty( $saved_options['replace_emails'] );
 			$this->options['filter_comments'] = ! empty( $saved_options['filter_comments'] );
+			$this->options['filter_widgets'] = ! empty( $saved_options['filter_widgets'] );
 			$this->options['form_on_site'] = ! empty( $saved_options['form_on_site'] );
 			$this->options['powered_by'] = ! empty( $saved_options['powered_by'] );
 		}

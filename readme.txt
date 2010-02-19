@@ -2,9 +2,9 @@
 Contributors: freelancephp
 Donate link: http://www.freelancephp.net/email-encoder/
 Tags: email, email address, mailto, encoder, encode, spam, protection, antispam, spambots, spamming
-Requires at least: 2.7.0
-Tested up to: 2.9.1
-Stable tag: 0.10
+Requires at least: 2.8.0
+Tested up to: 2.9.2
+Stable tag: 0.11
 
 Encoding email adresses to protect them from spambots and being used for spamming.
 
@@ -12,11 +12,13 @@ Encoding email adresses to protect them from spambots and being used for spammin
 
 Encoding email adresses to protect them from spambots and being used for spamming.
 
-* Automatically encodes all email adresses (plain text and mailto links)
-* Put an email encoder form on your own site.
-* Choose the prefered method (or on every request randomly pick one of the methods)
-* Add your own methods.
+* Encodes email adresses (plain text and mailto links)
+* Choose the preferred method (or on every request randomly pick one of the methods)
 * Easy to use.
+
+Extra:
+* Put an email encoder form on your own site.
+* Add your own methods.
 
 == Installation ==
 
@@ -54,7 +56,10 @@ Now your function will be loaded automatically.
 
 == Changelog ==
 
-= 0.10 =
+= 0.11 =
+* also possible to use encode tag in widgets (activate "filter widget" option)
+
+= 0.1 =
 * Works with PHP4 and PHP5
 * Methods: default_encode, wp_antispambot, anti_email_spam, email_escape, hide_email
 * Use the tags: `[email_encode email=".." display=".."]`, `[email_encoder_form]`
@@ -70,6 +75,3 @@ Credit goes to:
 * [Faycal Tirich](http://faycaltirich.blogspot.com) for using the regular expression from his plugin [WP Emails Encoder](http://faycaltirich.blogspot.com/1979/01/fay-emails-encoder-plugin.html)
 
 == Upgrade Notice ==
-
-= 0.10 =
-The first release.
