@@ -1,18 +1,22 @@
 <?php
-if ( ! function_exists( 'email_escape' ) ):
+if ( ! function_exists( 'lim_email_escape' ) ):
+
+// Info (optional)
+$lim_email_escape = array(
+	'name' => 'JavaScript Escape',
+	'description' => 'Uses javascript eval() function (<a href="http://blueberryware.net/2008/09/14/email-spam-protection/" target="_blank">original source</a>).',
+);
 
 /**
- * Email encode method uses javascript eval() and unescape()
- * Taken from the plugin "Email Spam Protection" (v1.2)
- * Credits goes to Adam Hunter
- * @link http://blueberryware.net/2008/09/14/email-spam-protection/
+ * lim_email_escape()
+ * Taken from the plugin "Email Spam Protection" by Adam Hunter (http://blueberryware.net/2008/09/14/email-spam-protection/)
+ *
  * @package Lim_Email_Encoder
  * @param string $email  the email to encode
  * @param string $display  the display showing on the page
- * @param string $encode_display  also encode the display
  * @return string
  */
-function email_escape( $email, $display, $encode_display ) {
+function lim_email_escape( $email, $display ) {
 	$string = 'document.write(\'<a href="mailto:' . $email . '">' . $display . '</a>\')';
 	/* break string into array of characters, we can't use string_split because its php5 only :( */
 	$split = preg_split('||', $string);

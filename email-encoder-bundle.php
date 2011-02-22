@@ -1,15 +1,15 @@
 <?php
 /*
 Plugin Name: Email Encoder Bundle
-Plugin URI: http://www.freelancephp.net/email-encoder
+Plugin URI: http://www.freelancephp.net/email-encoder-php-class-wp-plugin/
 Description: Protecting email-spamming by replacing them with one of the registered encoding-methods
 Author: Victor Villaverde Laan
-Version: 0.12
+Version: 0.2
 Author URI: http://www.freelancephp.net
 License: Dual licensed under the MIT and GPL licenses
 */
 // include parent class
-require_once dirname(__FILE__) . '/lim-email-encoder.php';
+require_once dirname( __FILE__ ) . '/Lim_Email_Encoder.php';
 
 /**
  * Class WP_Email_Encoder, child of Lim_Email_Encoder
@@ -19,19 +19,22 @@ require_once dirname(__FILE__) . '/lim-email-encoder.php';
 class WP_Email_Encoder extends Lim_Email_Encoder {
 
 	/**
-	 * Prefix for options entry and being used as text domain (for translations)
+	 * Used as prefix for options entry and could be used as text domain (for translations)
 	 * @var string
 	 */
-	var $prefix = 'wp_esp';
+	var $domain = 'wp_email_enc';
 
 	/**
 	 * @var array
 	 */
-	var $wp_options = array(
+	var $options = array(
 			'filter_widgets' => TRUE,
 			'filter_comments' => TRUE,
 			'form_on_site' => FALSE, // set encoder form on the website
 			'powered_by' => TRUE,
+			'encode_tags' => TRUE,
+			'encode_mailtos' => TRUE,
+			'encode_emails' => TRUE,
 		);
 
 	/**
@@ -47,28 +50,27 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 	function __construct() {
 		parent::__construct();
 
-		// add all $wp_options to $options
-		$this->options = array_merge( $this->options, $this->wp_options );
 		// set option values
 		$this->_set_options();
+		
+		// load text domain for translations
+		load_plugin_textdomain( $this->domain, dirname( __FILE__ ) . '/lang/', basename( dirname(__FILE__) ) . '/lang/' );
 
 		// add filters
-		add_filter( 'the_content', array( &$this, 'encode_filter' ), 100 );
+		add_filter( 'the_content', array( &$this, '_filter_callback' ), 100 );
 
 		// also filter comments
 		if ( $this->options['filter_comments'] )
-			add_filter( 'comment_text', array( &$this, 'encode_filter' ), 100 );
+			add_filter( 'comment_text', array( &$this, '_filter_callback' ), 100 );
 
 		// also filter widgets
 		if ( $this->options['filter_widgets'] )
-			add_filter( 'widget_text', array( &$this, 'encode_filter' ), 100 );
+			add_filter( 'widget_text', array( &$this, '_filter_callback' ), 100 );
 
 		// add actions
 		add_action( 'admin_menu', array( &$this, 'admin_menu' ) );
 		add_action( 'admin_init', array( &$this, 'admin_init' ) );
-
-		if ( $this->options['form_on_site'] )
-			add_action( 'the_posts', array( &$this, 'the_posts' ) );
+		add_action( 'the_posts', array( &$this, 'the_posts' ) );
 
 		// set uninstall hook
 		if ( function_exists( 'register_deactivation_hook' ) )
@@ -80,13 +82,13 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 	 * @param array $posts
 	 */
 	function the_posts( $posts ) {
-		if ( empty( $posts ) )
+		if ( empty( $posts ) OR ! $this->options['form_on_site'] )
 			return $posts;
 
 		foreach ( $posts as $key => $post ) {
 			if ( stripos( $post->post_content, '[email_encoder_form]' ) > -1 ) {
 				// add style and script for ajax encoder
-				wp_enqueue_script( 'email_encoder', plugins_url( 'js/wp_esp.js', __FILE__ ), array( 'jquery' ) );
+				wp_enqueue_script( 'email_encoder', plugins_url( 'js/email-encoder-bundle.js', __FILE__ ), array( 'jquery' ) );
 				// replace tag by form
 				$posts[$key]->post_content = str_replace( '[email_encoder_form]', $this->get_encoder_form(), $post->post_content );
 				break;
@@ -115,7 +117,7 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 	 */
 	function admin_init() {
 		// register settings
-		register_setting( $this->prefix, $this->prefix . 'options' );
+		register_setting( $this->domain, $this->domain . 'options' );
 	}
 
 	/**
@@ -123,7 +125,7 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 	 */
 	function admin_print_scripts() {
 		// add script for ajax encoder
-		wp_enqueue_script( 'email_encoder', plugins_url( 'js/wp_esp.js', __FILE__ ), array( 'jquery' ) );
+		wp_enqueue_script( 'email_encoder', plugins_url( 'js/email-encoder-bundle.js', __FILE__ ), array( 'jquery-ui-sortable' ) );
 	}
 
 	/**
@@ -132,74 +134,137 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 	function options_page() {
 ?>
 	<div class="wrap">
+		<div class="icon32" id="icon-options-general"><br></div>
 		<h2>Email Encoder Bundle</h2>
 
-		<div>
-			<h3>Settings</h3>
-			<form method="post" action="options.php">
-			<?php 
-				settings_fields( $this->prefix );
+		<form method="post" action="options.php">
+			<script language="javascript">
+				var methodInfo = <?php echo json_encode( $this->methods ) ?>;
+			</script>
+			<?php
+				settings_fields( $this->domain );
 				$this->_set_options();
 				$options = $this->options;
 			?>
-				<fieldset class="options">
-					<table class="form-table">
-					<tr>
-						<th><label for="<?php echo $this->prefix ?>options[method]"><?php _e( 'Encoding method', $this->prefix ) ?></label></th>
-						<td><select id="<?php echo $this->prefix ?>options[method]" name="<?php echo $this->prefix ?>options[method]" class="postform">
-						<?php foreach ( $this->methods AS $key => $method ): ?>
-							<option value="<?php echo $key ?>" <?php if ( $options['method'] == $key ) echo 'selected="selected"' ?>><?php _e( $key, $this->prefix ) ?></option>
-						<?php endforeach; ?>
-							<option value="random" <?php if ( $options['method'] == 'random' ) echo 'selected="selected"' ?>><?php _e( 'random', $this->prefix ) ?></option>
-						</select></td>
-					</tr>
-					<tr>
-						<th><label for="<?php echo $this->prefix ?>options[encode_display]"><?php _e( 'Encode email titles (display)', $this->prefix ) ?></label></th>
-						<td><input type="checkbox" id="<?php echo $this->prefix ?>options[encode_display]" name="<?php echo $this->prefix ?>options[encode_display]" value="1" <?php checked('1', (int) $options['encode_display']); ?> /> <span class="description"><?php _e( '(recommended)', $this->prefix ) ?></span></td>
-					</tr>
-					<tr>
-						<th><label for="<?php echo $this->prefix ?>options[encode_mailto]"><?php _e( 'Encode mailto links', $this->prefix ) ?></label></th>
-						<td><input type="checkbox" id="<?php echo $this->prefix ?>options[encode_mailto]" name="<?php echo $this->prefix ?>options[encode_mailto]" value="1" <?php checked('1', (int) $options['encode_mailto']); ?> /> <span class="description"><?php _e( 'encode all mailto links in the content', $this->prefix ) ?></span></td>
-					</tr>
-					<tr>
-						<th><label for="<?php echo $this->prefix ?>options[replace_emails]"><?php _e( 'Replace plain text emails', $this->prefix ) ?></label></th>
-						<td><input type="checkbox" id="<?php echo $this->prefix ?>options[replace_emails]" name="<?php echo $this->prefix ?>options[replace_emails]" value="1" <?php checked('1', (int) $options['replace_emails']); ?> /> <span class="description"><?php _e( 'replacing plain text emails to an encoded mailto link', $this->prefix ) ?></span></td>
-					</tr>
-					<tr>
-						<th style="padding-top:25px"><label for="<?php echo $this->prefix ?>options[filter_comments]"><?php _e( 'Also filter comments', $this->prefix ) ?></label></th>
-						<td style="padding-top:25px"><input type="checkbox" id="<?php echo $this->prefix ?>options[filter_comments]" name="<?php echo $this->prefix ?>options[filter_comments]" value="1" <?php checked('1', (int) $options['filter_comments']); ?> /> <span class="description"><?php _e( 'also filter all comments for encoding', $this->prefix ) ?></span></td>
-					</tr>
-					<tr>
-						<th><label for="<?php echo $this->prefix ?>options[filter_widgets]"><?php _e( 'Also filter widgets', $this->prefix ) ?></label></th>
-						<td><input type="checkbox" id="<?php echo $this->prefix ?>options[filter_widgets]" name="<?php echo $this->prefix ?>options[filter_widgets]" value="1" <?php checked('1', (int) $options['filter_widgets']); ?> /> <span class="description"><?php _e( 'also filter widgets for encoding', $this->prefix ) ?></span></td>
-					</tr>
-					<tr>
-						<th style="padding-top:25px"><label for="<?php echo $this->prefix ?>options[form_on_site]"><?php _e( 'Encode form on your site', $this->prefix ) ?></label></th>
-						<td style="padding-top:25px"><input type="checkbox" id="<?php echo $this->prefix ?>options[form_on_site]" name="<?php echo $this->prefix ?>options[form_on_site]" value="1" <?php checked('1', (int) $options['form_on_site']); ?> /> <span class="description"><?php _e( 'put an encode form on your site, use this tag in a post or page:', $this->prefix ) ?></span> <code>[email_encoder_form]</code></td>
-					</tr>
-					<tr>
-						<th><label for="<?php echo $this->prefix ?>options[powered_by]"><?php _e( 'Show powered by link', $this->prefix ) ?></label></th>
-						<td><input type="checkbox" id="<?php echo $this->prefix ?>options[powered_by]" name="<?php echo $this->prefix ?>options[powered_by]" value="1" <?php checked('1', (int) $options['powered_by']); ?> /> <span class="description"><?php _e( 'show the powered by link on bottom of the encode form', $this->prefix ) ?></span></td>
-					</tr>
-					</table>
-				</fieldset>
-				<p class="submit">
-					<input class="button-primary" type="submit" value="<?php _e( 'Save Changes', $this->prefix ) ?>" />
-				</p>
-			</form>
+		<div class="postbox-container metabox-holder meta-box-sortables" style="width: 69%">
+			<div class="postbox">
+				<div class="handlediv" title="<?php _e( 'Click to toggle' ) ?>"><br/></div>
+				<h3 class="hndle"><?php _e( 'Settings' ) ?></h3>
+				<div class="inside">
+					<fieldset class="options">
+						<table class="form-table">
+						<tr>
+							<th><label for="<?php echo $this->domain ?>options[method]"><?php _e( 'Choose encoding method', $this->domain ) ?></label></th>
+							<td><select id="<?php echo $this->domain ?>options[method]" name="<?php echo $this->domain ?>options[method]" class="method-info-select postform">
+								<?php foreach ( $this->methods AS $method => $info ): ?>
+									<option value="<?php echo $method ?>" <?php if ( $this->method == $method ) echo 'selected="selected"' ?>><?php echo $info[ 'name' ] ?></option>
+								<?php endforeach; ?>
+									<option value="random" <?php if ( $this->method == 'random' ) echo 'selected="selected"' ?>><?php echo __( 'Random', $this->domain ) ?></option>
+								</select>
+								<br /><span class="description"></span>
+							</td>
+						</tr>
+						<tr>
+							<th><label for="<?php echo $this->domain ?>options[encode_tags]"><?php _e( 'Encode tags', $this->domain ) ?></label></th>
+							<td><input type="checkbox" id="<?php echo $this->domain ?>options[encode_tags]" name="<?php echo $this->domain ?>options[encode_tags]" value="1" <?php checked('1', (int) $options['encode_tags']); ?> /> <span class="description"><?php _e( 'Encode all tags like', $this->domain ) ?></span> <code>[encode_email email="info@myemail.com" display="My Email"]</code></td>
+						</tr>
+						<tr>
+							<th><label for="<?php echo $this->domain ?>options[encode_mailtos]"><?php _e( 'Encode mailto links', $this->domain ) ?></label></th>
+							<td><input type="checkbox" id="<?php echo $this->domain ?>options[encode_mailtos]" name="<?php echo $this->domain ?>options[encode_mailtos]" value="1" <?php checked('1', (int) $options['encode_mailtos']); ?> /> <span class="description"><?php _e( 'Also encode mailto links', $this->domain ) ?></span></td>
+						</tr>
+						<tr>
+							<th><label for="<?php echo $this->domain ?>options[encode_emails]"><?php _e( 'Encode plain emails', $this->domain ) ?></label></th>
+							<td><input type="checkbox" id="<?php echo $this->domain ?>options[encode_emails]" name="<?php echo $this->domain ?>options[encode_emails]" value="1" <?php checked('1', (int) $options['encode_emails']); ?> /> <span class="description"><?php _e( 'Replacing plain text emails to an encoded mailto link', $this->domain ) ?></span></td>
+						</tr>
+						<tr>
+							<th style="padding-top:25px"><label for="<?php echo $this->domain ?>options[filter_comments]"><?php _e( 'Include comments', $this->domain ) ?></label></th>
+							<td style="padding-top:25px"><input type="checkbox" id="<?php echo $this->domain ?>options[filter_comments]" name="<?php echo $this->domain ?>options[filter_comments]" value="1" <?php checked('1', (int) $options['filter_comments']); ?> /> <span class="description"><?php _e( 'Also filter all comments for encoding', $this->domain ) ?></span></td>
+						</tr>
+						<tr>
+							<th><label for="<?php echo $this->domain ?>options[filter_widgets]"><?php _e( 'Include widgets', $this->domain ) ?></label></th>
+							<td><input type="checkbox" id="<?php echo $this->domain ?>options[filter_widgets]" name="<?php echo $this->domain ?>options[filter_widgets]" value="1" <?php checked('1', (int) $options['filter_widgets']); ?> /> <span class="description"><?php _e( 'Also filter widgets for encoding', $this->domain ) ?></span></td>
+						</tr>
+						</table>
+					</fieldset>
+					<p class="submit">
+						<input class="button-primary" type="submit" value="<?php _e( 'Save Changes' ) ?>" />
+					</p>
+				</div>
+			</div>
+
+			<div class="postbox">
+				<div class="handlediv" title="<?php _e( 'Click to toggle' ) ?>"><br/></div>
+				<h3 class="hndle"><?php _e( 'Encoder Form', $this->domain ) ?></h3>
+				<div class="inside">
+					<?php echo $this->get_encoder_form(); ?>
+				</div>
+			</div>
+
+			<div class="postbox">
+				<div class="handlediv" title="<?php _e( 'Click to toggle' ) ?>"><br/></div>
+				<h3 class="hndle"><?php _e( 'Settings Encoder Form', $this->domain ) ?></h3>
+				<div class="inside">
+					<fieldset class="options">
+						<table class="form-table">
+						<tr>
+							<th><label for="<?php echo $this->domain ?>options[form_on_site]"><?php _e( 'Encode form on your site', $this->domain ) ?></label></th>
+							<td><input type="checkbox" id="<?php echo $this->domain ?>options[form_on_site]" name="<?php echo $this->domain ?>options[form_on_site]" value="1" <?php checked('1', (int) $options['form_on_site']); ?> /> <span class="description"><?php _e( 'Put an encode form (like above) on your site by using this tag in a post or page', $this->domain ) ?></span> <code>[email_encoder_form]</code><span class="description"> (<?php _e( 'turn off for when not used', $this->domain ) ?>)</span></td>
+						</tr>
+						<tr>
+							<th><label for="<?php echo $this->domain ?>options[powered_by]"><?php _e( 'Show "powered by"-link', $this->domain ) ?></label></th>
+							<td><input type="checkbox" id="<?php echo $this->domain ?>options[powered_by]" name="<?php echo $this->domain ?>options[powered_by]" value="1" <?php checked('1', (int) $options['powered_by']); ?> /> <span class="description"><?php _e( 'Show the "powered by"-link on bottom of the encode form', $this->domain ) ?></span></td>
+						</tr>
+						</table>
+					</fieldset>
+					<p class="submit">
+						<input class="button-primary" type="submit" value="<?php _e( 'Save Changes' ) ?>" />
+					</p>
+				</div>
+			</div>
 		</div>
 
-		<div>
-			<h3>How To Use?</h3>
-			<p>Inside a post or page use this code: <code>[encode_email email="info@myemail.com" display="My Email"]</code></p>
-			<p>And for templates use: <code>&lt;?php echo encode_email( 'info@myemail.com', 'My Email' ); ?&gt;</code></p>
-		</div>
+		<div class="postbox-container side metabox-holder meta-box-sortables" style="width: 29%">
+			<div class="postbox">
+				<div class="handlediv" title="<?php _e( 'Click to toggle' ) ?>"><br/></div>
+				<h3 class="hndle"><?php _e( 'How to use', $this->domain ) ?></h3>
+				<div class="inside">
+					<h4><?php _e( 'Tags', $this->domain ) ?></h4>
+					<ul>
+						<li><code>[encode_email email="..." display="..."]</code><br/><span class="description"><?php _e( 'Encode the given email, "display" is optional otherwise the email wil be used as display', $this->domain ) ?></span></li>
+						<li><code>[email_encoder_form]</code><br/><span class="description"><?php _e( 'Puts an encoder form in your post (check if the option is activated on this page)', $this->domain ) ?></span></li>
+					</ul>
+					<h4><?php _e( 'Template functions' ) ?></h4>
+					<ul>
+						<li><code>&lt;?php echo encode_email( 'info@myemail.com', 'My Email' ); ?&gt;</code><br/><span class="description"><?php _e( 'Encode the given email, the second param is display and optional', $this->domain ) ?></span></li>
+						<li><code>&lt;?php echo encode_email_filter( $content ); ?&gt;</code><br/><span class="description"><?php _e( 'Filter the given content for emails to encode', $this->domain ) ?></span></li>
+					</ul>
+				</div>
+			</div>
 
-		<div>
-			<h3>Encoder Form</h3>
-			<?php echo $this->get_encoder_form(); ?>
-		</div>
+			<div class="postbox">
+				<div class="handlediv" title="<?php _e( 'Click to toggle' ) ?>"><br/></div>
+				<h3 class="hndle"><?php _e( 'About this plugin', $this->domain ) ?></h3>
+				<div class="inside">
+					<h4>FreelancePHP.net</h4>
+					<ul>
+						<li><a href="http://www.freelancephp.net/email-encoder-php-class-wp-plugin/" target="_blank">WP Email Encoder Bundle</a></li>
+					</ul>
 
+					<h4>WordPress Plugin Directory</h4>
+					<ul>
+						<li><a href="http://wordpress.org/extend/plugins/email-encoder-bundle/" target="_blank"><?php _e( 'Description', $this->domain ) ?></a></li>
+						<li><a href="http://wordpress.org/extend/plugins/email-encoder-bundle/installation/" target="_blank"><?php _e( 'Installation', $this->domain ) ?></a></li>
+						<li><a href="http://wordpress.org/extend/plugins/email-encoder-bundle/faq/" target="_blank"><?php _e( 'FAQ', $this->domain ) ?></a></li>
+						<li><a href="http://wordpress.org/extend/plugins/email-encoder-bundle/screenshots/" target="_blank"><?php _e( 'Screenshot', $this->domain ) ?></a></li>
+						<li><a href="http://wordpress.org/extend/plugins/email-encoder-bundle/other_notes/" target="_blank"><?php _e( 'Other Notes', $this->domain ) ?></a></li>
+						<li><a href="http://wordpress.org/extend/plugins/email-encoder-bundle/changelog/" target="_blank"><?php _e( 'Changelog', $this->domain ) ?></a></li>
+						<li><a href="http://wordpress.org/extend/plugins/email-encoder-bundle/stats/" target="_blank"><?php _e( 'Stats', $this->domain ) ?></a></li>
+					</ul>
+				</div>
+			</div>
+		</div>
+		</form>
+		<div class="clear"></div>
 	</div>
 <?php
 	}
@@ -216,37 +281,41 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 				<table class="form-table">
 				<tr>
 					<tr>
-						<th><label for="email"><?php _e( 'Email', $this->prefix ) ?></label></th>
+						<th><label for="email"><?php _e( 'Email', $this->domain ) ?></label></th>
 						<td><input type="text" class="regular-text" id="email" name="email" /></td>
 					</tr>
 					<tr>
-						<th><label for="display"><?php _e( 'Display (optional)', $this->prefix ) ?></label></th>
+						<th><label for="display"><?php _e( 'Display (optional)', $this->domain ) ?></label></th>
 						<td><input type="text" class="regular-text" id="display" name="display" /></td>
 					</tr>
 					<tr>
-						<th><label for="encode_method"><?php _e( 'Encode method', $this->prefix ) ?></label></th>
+						<th><label for="encode_method"><?php _e( 'Encode method', $this->domain ) ?></label></th>
 						<td><select id="encode_method" name="encode_method" class="postform">
-						<?php foreach ( $this->methods AS $key => $method ): ?>
-							<option value="<?php echo $key ?>" <?php if ( $this->options['method'] == $key ) echo 'selected="selected"' ?>><?php _e( $key, $this->prefix ) ?></option>
-						<?php endforeach; ?>
-							<option value="random" <?php if ( $this->options['method'] == 'random' ) echo 'selected="selected"' ?>><?php _e( 'random', $this->prefix ) ?></option>
-						</select>
-							<input type="button" id="ajax_encode" value="Encode &gt;" /></td>
+							<?php foreach ( $this->methods AS $method => $info ): ?>
+								<option value="<?php echo $method ?>" <?php if ( $this->method == $method ) echo 'selected="selected"' ?>><?php echo $info[ 'name' ] ?></option>
+							<?php endforeach; ?>
+								<option value="random" <?php if ( $this->method == 'random' ) echo 'selected="selected"' ?>><?php _e( 'Random', $this->domain ) ?></option>
+							</select>
+							<input type="button" id="ajax_encode" value="<?php _e( 'Encode', $this->domain ) ?> &gt;&gt;" />
+						</td>
 					</tr>
 				</tr>
+				</table>
+				<hr />
+				<table class="form-table">
 				<tr>
 					<tr>
-						<th><?php _e( 'Example', $this->prefix ) ?></th>
+						<th><?php _e( 'Link', $this->domain ) ?></th>
 						<td><span id="example"></span></td>
 					</tr>
 					<tr>
-						<th><label for="encoded_output"><?php _e( 'Code', $this->prefix ) ?></label></th>
+						<th><label for="encoded_output"><?php _e( 'Code', $this->domain ) ?></label></th>
 						<td><textarea class="large-text node" id="encoded_output" name="encoded_output"></textarea></td>
 					</tr>
 				</tr>
 				</table>
 			<?php if ( $this->options['powered_by'] ): ?>
-				<p class="powered-by">Powered by <a rel="external" href="http://www.freelancephp.net/email-encoder/">Email Encoder Bundle</a></p>
+				<p class="powered-by"><?php _e( 'Powered by', $this->domain ) ?> <a rel="external" href="http://www.freelancephp.net/email-encoder-php-class-wp-plugin/">Email Encoder Bundle</a></p>
 			<?php endif; ?>
 			</fieldset>
 			</form>
@@ -261,8 +330,8 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 	 * Deactivation plugin method
 	 */
 	function deactivation() {
-		delete_option( $this->prefix . 'options' );
-		unregister_setting( $this->prefix, $this->prefix . 'options' );
+		delete_option( $this->domain . 'options' );
+		unregister_setting( $this->domain, $this->domain . 'options' );
 	}
 
 	/**
@@ -270,12 +339,12 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 	 */
 	function _set_options() {
 		// set options
-		$saved_options = get_option( $this->prefix . 'options' );
+		$saved_options = get_option( $this->domain . 'options' );
 		if ( empty( $saved_options ) ) {
 			// set defaults
-			$this->options['encode_display'] = (int) $this->options['encode_display'];
-			$this->options['encode_mailto'] = (int) $this->options['encode_mailto'];
-			$this->options['replace_emails'] = (int) $this->options['replace_emails'];
+			$this->options['encode_tags'] = (int) $this->options['encode_tags'];
+			$this->options['encode_mailtos'] = (int) $this->options['encode_mailtos'];
+			$this->options['encode_emails'] = (int) $this->options['encode_emails'];
 			$this->options['filter_comments'] = (int) $this->options['filter_comments'];
 			$this->options['filter_widgets'] = (int) $this->options['filter_widgets'];
 			$this->options['form_on_site'] = (int) $this->options['form_on_site'];
@@ -283,14 +352,21 @@ class WP_Email_Encoder extends Lim_Email_Encoder {
 		} else {
 			// set saved option values
 			$this->set_method( $saved_options['method'] );
-			$this->options['encode_display'] = ! empty( $saved_options['encode_display'] );
-			$this->options['encode_mailto'] = ! empty( $saved_options['encode_mailto'] );
-			$this->options['replace_emails'] = ! empty( $saved_options['replace_emails'] );
+			$this->options['encode_tags'] = ! empty( $saved_options['encode_tags'] );
+			$this->options['encode_mailtos'] = ! empty( $saved_options['encode_mailtos'] );
+			$this->options['encode_emails'] = ! empty( $saved_options['encode_emails'] );
 			$this->options['filter_comments'] = ! empty( $saved_options['filter_comments'] );
 			$this->options['filter_widgets'] = ! empty( $saved_options['filter_widgets'] );
 			$this->options['form_on_site'] = ! empty( $saved_options['form_on_site'] );
 			$this->options['powered_by'] = ! empty( $saved_options['powered_by'] );
 		}
+	}
+
+	/**
+	 * Callback used for wp filters
+	 */
+	function _filter_callback( $content ) {
+		return $this->filter( $content, $this->options[ 'encode_tags' ], $this->options[ 'encode_mailtos' ], $this->options[ 'encode_emails' ] );
 	}
 
 } // end class WP_Email_Encoder
@@ -303,7 +379,7 @@ $WP_Email_Encoder = new WP_Email_Encoder;
 
 
 /**
- * Ajax request
+ * Ajax Encoding request
  */
 if ( ! empty( $_GET['ajax'] ) ):
 	// input vars
@@ -313,7 +389,7 @@ if ( ! empty( $_GET['ajax'] ) ):
 
 	$WP_Email_Encoder->set_method( $method );
 
-	echo $WP_Email_Encoder->encode_email( $email, $display );
+	echo $WP_Email_Encoder->encode( $email, $display );
 	exit;
 endif;
 
@@ -328,7 +404,23 @@ endif;
 if ( ! function_exists( 'encode_email' )  ):
 	function encode_email( $email, $display = NULL ) {
 		global $WP_Email_Encoder;
-		return $WP_Email_Encoder->encode_email( $email, $display );
+		return $WP_Email_Encoder->encode( $email, $display );
+	}
+endif;
+
+/**
+ * Template function for encoding emails in the given content
+ * @global WP_Email_Encoder $WP_Email_Encoder
+ * @param string $content
+ * @param boolean $enc_tags Optional, default TRUE
+ * @param boolean $enc_plain_emails Optional, default TRUE
+ * @param boolean $enc_mailtos  Optional, default TRUE
+ * @return string
+ */
+if ( ! function_exists( 'encode_email_filter' )  ):
+	function encode_email_filter( $content, $enc_tags = TRUE, $enc_plain_emails = TRUE, $enc_mailtos = TRUE  ) {
+		global $WP_Email_Encoder;
+		return $WP_Email_Encoder->filter( $content, $enc_tags, $enc_plain_emails, $enc_mailtos );
 	}
 endif;
 
