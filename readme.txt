@@ -1,15 +1,18 @@
-=== Email Encoder Bundle - Protect Email Address ===
-Contributors: freelancephp
+=== Email Encoder - Protect Email Address ===
+Contributors: WebFactory, UnderConstructionPage, googlemapswidget, securityninja, wpreset
 Tags: email address, protect, antispam, mailto, spambot, secure, e-mail, email, mail, obfuscate, encode, encoder, encrypt, hide, bot, crawl, spider, robots, spam, protection, harvest, harvesting, security
-Requires at least: 3.6.0
-Tested up to: 4.8.3
-Stable tag: 1.4.6
+Requires at least: 4.0
+Requires PHP: 5.1
+Tested up to: 5.1
+Stable tag: 1.5
+License: GPLv2 or later
+License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Encode mailto links, email addresses, phone numbers and any text to hide them from (spam)bots. Mailto links will be protected automatically.
+Encode mailto links, email addresses, phone numbers or any text to hide it from spam-bots. Mailto links are protected automatically.
 
 == Description ==
 
-Encode mailto links, email addresses, phone numbers and any text to hide them from (spam)bots.
+Encode mailto links, email addresses, phone numbers or any text to hide it from spam-bots and data harvesters.
 
 = Features =
 * Protect mailto links and plain email addresses
@@ -24,32 +27,30 @@ After activating the plugin all mailto links will be protected automatically.
 You could use shortcodes or template functions to protect plain email addresses, phone numbers or other text.
 
 = Support =
-* Documentation - When activated check the "Help"-tab on the plugin options page
+* Documentation - When activated check the Help tab on the plugin options page
 * [FAQ](http://wordpress.org/extend/plugins/email-encoder-bundle/faq/)
-* [Github](https://github.com/freelancephp/Email-Encoder-Bundle)
 
 = Like this plugin? =
-[Send Your Review](http://wordpress.org/support/view/plugin-reviews/email-encoder-bundle).
+[Please Review it](http://wordpress.org/support/view/plugin-reviews/email-encoder-bundle)
 
 == Installation ==
 
 1. Go to `Plugins` in the Admin menu
-1. Click on the button `Add new`
-1. Search for `Email Encode Bundle` and click 'Install Now' or click on the `upload` link to upload `email-encode-bundle.zip`
-1. Click on `Activate plugin`
+2. Click on the button `Add new`
+3. Search for `Email Encoder` and click 'Install Now' or click on the `upload` link to upload `email-encode-bundle.zip`
+4. Click on `Activate plugin`
 
 == Frequently Asked Questions ==
 
-= How can I test if an emailaddrees (or other content) is encoded? =
+= How can I test if an email address (or other content) is encoded? =
 
 First you can enable the plugin option (in the admin panel) called *"Show 'successfully encoded' text for all encoded content, only when logged in as admin user."*.
-When you are logged in and look on the page there will be a sign on the righ side of the emailaddress confirming it was successfully encoded.
+When you are logged in and look on the page there will be a sign on the right side of the email address confirming it was successfully encoded.
 
 The other way is to check the source code yourself by right-clicking on the page and select *Page Source Code* (the exact text depends on the browser).
-Now your (real) source code will be shown. YOur emailaddress should not be shown in a readable way in the source.
+Now your (real) source code will be shown. Your email address should not be shown in a readable way in the source.
 
-**Important:** in the element inspector of the browser the emailaddress is *always* shown, so don't worry about that. That is because the inspector shows
-a real time representation of the page. This means an encoded emailaddress is already decoded and made usable for the visistor of the page.
+**Important:** in the element inspector of the browser the email address is *always* shown, so don't worry about that. That is because the inspector shows a real time representation of the page. This means an encoded email address is already decoded and made usable for the visitor of the page.
 
 = How do I encode my email address(es)? =
 
@@ -79,14 +80,14 @@ There are 2 ways to solve this problem:
 1. Turn off the option "Replace plain email addresses to protected mailto links". Keep in mind that this will be the case for the whole site.
 1. Add the page ID of the form to the option "Do not apply Auto-Protect on posts with ID". The page content will be skipped by the plugin.
 
-= How to use email encodig in Custom Fields? =
+= How to use email encoding in Custom Fields? =
 
 You will have to use the template function `eeb_email()` or `eeb_content()`.
 For example, if your template contains:
-`echo get_post_meta($post->ID, 'emailaddress', true);`
+`echo get_post_meta($post->ID, 'email address', true);`
 
 Then change it to:
-`$emailaddress = get_post_meta($post->ID, 'emailaddress', true);
+`$emailaddress = get_post_meta($post->ID, 'email address', true);
 echo eeb_email($emailaddress, 'Mail Me');`
 
 = How to create mailto links that opens in a new window? =
@@ -94,7 +95,7 @@ echo eeb_email($emailaddress, 'Mail Me');`
 You could add extra params to the mailto link and add `target='_blank'` for opening them in a new window, like:
 `[eeb_email email="yourmail@test.nl" display="My Mail" extra_attrs="target='_blank'"]`
 
-In html this will look like:
+In HTML this will look like:
 `<a href="mailto:yourmail@test.nl" target="_blank">My Mail</a>`
 
 = How can I encode content of BBPress, WP e-Commerce or other plugins? =
@@ -112,14 +113,13 @@ function extra_encode_filters($filter_callback) {
 
 = Can I use special characters (like Chinese)? =
 
-Yes, since version 1.3.0 also specail characters are supported.
+Yes, since version 1.3.0 also special characters are supported.
 
 = How to encode emails in all widgets (and not only text widgets)? =
 
 If the option 'All text widgets' is activated, only text widgets will be filtered for encoding.
 It's possible to filter all widgets by using the [Widget Logic Plugin](https://wordpress.org/plugins/widget-logic/) and activate the 'widget_content' filter.
 
-[Do you have another question? Please ask me](http://www.freelancephp.net/contact/)
 
 == Screenshots ==
 
@@ -134,6 +134,11 @@ It's possible to filter all widgets by using the [Widget Logic Plugin](https://w
 * Title icon on Admin Options Page was made by [Jack Cai](http://www.doublejdesign.co.uk/)
 
 == Changelog ==
+
+= 1.5 =
+* 2019-03-25
+* minor bug fixes
+* 161,000 downloads; 30,000 installs
 
 = 1.4.6 =
 * Fixed bug retina png and gif images

@@ -1,18 +1,22 @@
-<?php defined('ABSPATH') OR die('No direct access.');
+<?php
 /*
-Plugin Name:    Email Encoder Bundle - Protect Email Address
-Plugin URI:     http://www.freelancephp.net/email-encoder-php-class-wp-plugin/
-Description:    Protect email addresses on your site and hide them from spambots by using an encoding method. Easy to use, flexible .
-Author:         Victor Villaverde Laan
-Version:        1.4.6
-Author URI:     http://www.freelancephp.net
+Plugin Name:    Email Encoder - Protect Email Address
+Plugin URI:     https://wordpress.org/plugins/email-encoder-bundle/
+Description:    Protect email addresses on your site and hide them from spambots by encoding them. Easy to use & flexible.
+Author:         WebFactory Ltd
+Version:        1.5
+Author URI:     https://www.webfactoryltd.com/
 License:        Dual licensed under the MIT and GPL licenses
 Text Domain:    email-encoder-bundle
-Domain Path:    /languages
 */
 
+// this is an include only WP file
+if (!defined('ABSPATH')) {
+  die;
+}
+ 
 // constants
-if (!defined('EMAIL_ENCODER_BUNDLE_VERSION')) { define('EMAIL_ENCODER_BUNDLE_VERSION', '1.4.5'); }
+if (!defined('EMAIL_ENCODER_BUNDLE_VERSION')) { define('EMAIL_ENCODER_BUNDLE_VERSION', '1.5'); }
 if (!defined('EMAIL_ENCODER_BUNDLE_FILE')) { define('EMAIL_ENCODER_BUNDLE_FILE', defined('TEST_EEB_PLUGIN_FILE') ? TEST_EEB_PLUGIN_FILE : __FILE__); }
 if (!defined('EMAIL_ENCODER_BUNDLE_KEY')) { define('EMAIL_ENCODER_BUNDLE_KEY', 'WP_Email_Encoder_Bundle'); }
 if (!defined('EMAIL_ENCODER_BUNDLE_OPTIONS_NAME')) { define('EMAIL_ENCODER_BUNDLE_OPTIONS_NAME', 'WP_Email_Encoder_Bundle_options'); }

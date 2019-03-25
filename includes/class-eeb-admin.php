@@ -1,15 +1,20 @@
-<?php defined('ABSPATH') OR die('No direct access.');
-
+<?php
 /**
  * Class Eeb_Admin
  *
- * Contains all code nescessary for the Admin part
+ * Contains all code necessary for the Admin part
  *
  * @abstract
  *
  * @package Email_Encoder_Bundle
  * @category WordPress Plugins
  */
+ 
+// this is an include only WP file
+if (!defined('ABSPATH')) {
+  die;
+}
+
 if (!class_exists('Eeb_Admin')):
 
 abstract class Eeb_Admin {
@@ -76,15 +81,15 @@ abstract class Eeb_Admin {
         $this->methods = array(
             'enc_ascii' => array(
                 'name' => __('JS Rot13', 'email-encoder-bundle'),
-                'description' => __('Recommended, the savest method using a rot13 method in JavaScript.', 'email-encoder-bundle'),
+                'description' => __('Recommended, the safest method using a rot13 method in JavaScript', 'email-encoder-bundle'),
             ),
             'enc_escape' => array(
                 'name' => __('JS Escape', 'email-encoder-bundle'),
-                'description' => __('Pretty save method using JavaScipt\'s escape function.', 'email-encoder-bundle'),
+                'description' => __('Pretty safe method using JavaScipt\'s escape function', 'email-encoder-bundle'),
             ),
             'enc_html' => array(
                 'name' => __('Html Encode', 'email-encoder-bundle'),
-                'description' => __('Not recommended, equal to <a href="http://codex.wordpress.org/Function_Reference/antispambot" target="_blank"><code>antispambot()</code></a> function of WordPress.', 'email-encoder-bundle'),
+                'description' => __('Not recommended, equal to <a href="http://codex.wordpress.org/Function_Reference/antispambot" target="_blank"><code>antispambot()</code></a> function of WordPress', 'email-encoder-bundle'),
             ),
         );
 
@@ -104,6 +109,8 @@ abstract class Eeb_Admin {
         add_action('wp', array($this, 'wp'));
         add_action('admin_init', array($this, 'admin_init'));
         add_action('admin_menu', array($this, 'admin_menu'));
+        add_action('admin_footer_text', array($this, 'admin_footer_text'));
+        // todo
    }
 
     /**
@@ -207,12 +214,12 @@ abstract class Eeb_Admin {
         // add page and menu item
         if ($this->options['own_admin_menu']) {
             // create main menu item
-            $page_hook = add_menu_page(__('Email Encoder Bundle', 'email-encoder-bundle'), __('Email Encoder Bundle', 'email-encoder-bundle'),
+            $page_hook = add_menu_page(__('Email Encoder', 'email-encoder-bundle'), __('Email Encoder', 'email-encoder-bundle'),
                                 'manage_options', EMAIL_ENCODER_BUNDLE_ADMIN_PAGE, array($this, 'show_options_page'),
-                                plugins_url('images/icon-email-encoder-bundle-16.png', EMAIL_ENCODER_BUNDLE_FILE));
+                                plugins_url('images/icon-email-encoder-16.png', EMAIL_ENCODER_BUNDLE_FILE));
         } else {
             // create submenu item under "Settings"
-            $page_hook = add_submenu_page('options-general.php', __('Email Encoder Bundle', 'email-encoder-bundle'), __('Email Encoder Bundle', 'email-encoder-bundle'),
+            $page_hook = add_submenu_page('options-general.php', __('Email Encoder', 'email-encoder-bundle'), __('Email Encoder', 'email-encoder-bundle'),
                                 'manage_options', EMAIL_ENCODER_BUNDLE_ADMIN_PAGE, array($this, 'show_options_page'));
         }
 
@@ -224,6 +231,21 @@ abstract class Eeb_Admin {
      *  Admin Options Page
      * ------------------------------------------------------------------------*/
 
+    /**
+     * Add text to footer
+     */
+    function admin_footer_text($text_org) {
+      if (0 && false === $this->is_plugin_page()) {
+        return $text_org;
+      }
+
+      $text = '<i><a target="_blank" href="https://wordpress.org/plugins/email-encoder-bundle/">Email Encoder</a> v' . EMAIL_ENCODER_BUNDLE_VERSION . ' by <a href="https://www.webfactoryltd.com/" title="Visit our site to get more great plugins" target="_blank">WebFactory Ltd</a>.';
+      $text .= ' Please <a target="_blank" href="https://wordpress.org/support/plugin/email-encoder-bundle/reviews/#new-post" title="Rate the plugin">Rate the plugin ★★★★★</a>.</i> ';
+
+      return $text;
+    } // admin_footer_text
+  
+  
     /**
      * Load admin options page
      */
@@ -252,9 +274,8 @@ abstract class Eeb_Admin {
         add_meta_box('rss_settings', __('RSS Settings', 'email-encoder-bundle'), array($this, 'show_meta_box_content'), null, 'normal', 'core', array('rss_settings'));
         add_meta_box('admin_settings', __('Admin Settings', 'email-encoder-bundle'), array($this, 'show_meta_box_content'), null, 'normal', 'core', array('admin_settings'));
         add_meta_box('encode_form', __('Email Encoder Form', 'email-encoder-bundle'), array($this, 'show_meta_box_content'), null, 'normal', 'core', array('encode_form'));
-        add_meta_box('future', __('Future, end of support...', 'email-encoder-bundle'), array($this, 'show_meta_box_content'), null, 'normal', 'core', array('future'));
         add_meta_box('this_plugin', __('Support', 'email-encoder-bundle'), array($this, 'show_meta_box_content'), null, 'side', 'core', array('this_plugin'));
-        add_meta_box('other_plugins', __('Other Plugins', 'email-encoder-bundle'), array($this, 'show_meta_box_content'), null, 'side', 'core', array('other_plugins'));
+        add_meta_box('other_plugins', __('You Might Need These Plugins', 'email-encoder-bundle'), array($this, 'show_meta_box_content'), null, 'side', 'core', array('other_plugins'));
     }
 
     /**
@@ -263,9 +284,27 @@ abstract class Eeb_Admin {
     public function show_options_page() {
         $this->set_options();
 ?>
+<style>
+#other_plugins img {
+  vertical-align: middle;
+  height: 24px;
+  width: auto;
+  padding: 0 5px 0 0;
+}
+
+#other_plugins h4 {
+  margin: 0;
+  padding: 0;
+}
+
+#other_plugins p {
+  margin: 5px 0 25px 0;
+  padding: 0;
+}
+
+</style>
         <div class="wrap">
-            <div class="icon32" id="icon-options-custom" style="background:url(<?php echo plugins_url('images/icon-email-encoder-bundle.png', EMAIL_ENCODER_BUNDLE_FILE) ?>) no-repeat 50% 50%"><br></div>
-            <h2><?php echo get_admin_page_title() ?> - <em><small><?php _e('Protect Email Addresses', 'email-encoder-bundle') ?></small></em></h2>
+            <h2><?php echo get_admin_page_title() ?> - <em><small><?php _e('Protect Email Addresses From Bots &amp; Scrapers', 'email-encoder-bundle') ?></small></em></h2>
 
             <?php if (isset($_GET['settings-updated']) && $_GET['settings-updated'] == 'true' && $this->options['own_admin_menu']): ?>
             <div class="updated settings-error" id="setting-error-settings_updated">
@@ -325,18 +364,18 @@ abstract class Eeb_Admin {
                         <label><input type="checkbox" id="encode_mailtos" name="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[encode_mailtos]" value="1" <?php checked('1', (int) $options['encode_mailtos']); ?> />
                             <span><?php _e('Protect mailto links, like f.e. <code>&lt;a href="info@myemail.com"&gt;My Email&lt;/a&gt;</code>', 'email-encoder-bundle') ?></span>
                         <br/><label><input type="checkbox" id="encode_emails" name="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[encode_emails]" value="1" <?php checked('1', (int) $options['encode_emails']); ?> disabled="disabled" />
-                            <span><?php _e('Replace plain email addresses to protected mailto links.', 'email-encoder-bundle') ?></span>
-                            <!--<span class="description notice-form-field-bug"><br/><?php _e('Notice: be carefull with this option when using email addresses on form fields, please <a href="http://wordpress.org/extend/plugins/email-encoder-bundle/faq/" target="_blank">check the FAQ</a> for more info.', 'email-encoder-bundle') ?></span>-->
+                            <span><?php _e('Replace plain email addresses to protected mailto links', 'email-encoder-bundle') ?></span>
+                            <!--<span class="description notice-form-field-bug"><br/><?php _e('Notice: be careful with this option when using email addresses on form fields, please <a href="http://wordpress.org/extend/plugins/email-encoder-bundle/faq/" target="_blank">check the FAQ</a> for more info.', 'email-encoder-bundle') ?></span>-->
                         </label>
                         <br/><label><input type="checkbox" id="encode_fields" name="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[encode_fields]" value="1" <?php checked('1', (int) $options['encode_fields']); ?> />
-                            <span><?php _e('Replace prefilled email addresses in input fields.', 'email-encoder-bundle') ?></span>
-                            <span class="description"><?php _e(' - Recommended!', 'email-encoder-bundle') ?></span>
+                            <span><?php _e('Replace pre-filled email addresses in input fields', 'email-encoder-bundle') ?></span>
+                            <span class="description"><?php _e(' - recommended!', 'email-encoder-bundle') ?></span>
                         </label>
                     <br/>
                     </td>
                 </tr>
                 <tr>
-                    <th><?php _e('Apply on...', 'email-encoder-bundle') ?></th>
+                    <th><?php _e('Apply on', 'email-encoder-bundle') ?></th>
                     <td>
                         <label><input type="checkbox" name="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[filter_posts]" value="1" <?php checked('1', (int) $options['filter_posts']); ?> />
                                 <span><?php _e('All posts and pages', 'email-encoder-bundle') ?></span>
@@ -368,13 +407,13 @@ abstract class Eeb_Admin {
                 <tr>
                     <th><?php _e('Protect emails in RSS feeds', 'email-encoder-bundle') ?></th>
                     <td><label><input type="checkbox" id="filter_rss" name="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[filter_rss]" value="1" <?php checked('1', (int) $options['filter_rss']); ?> />
-                            <span><?php _e('Replace emails in RSS feeds.', 'email-encoder-bundle') ?></span></label>
+                            <span><?php _e('Replace emails in RSS feeds', 'email-encoder-bundle') ?></span></label>
                     </td>
                 </tr>
                 <tr>
                     <th><?php _e('Remove shortcodes from RSS feeds', 'email-encoder-bundle') ?></th>
                     <td><label><input type="checkbox" id="remove_shortcodes_rss" name="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[remove_shortcodes_rss]" value="1" <?php checked('1', (int) $options['remove_shortcodes_rss']); ?> />
-                            <span><?php _e('Remove all shortcodes from the RSS feeds.', 'email-encoder-bundle') ?></span></label>
+                            <span><?php _e('Remove all shortcodes from the RSS feeds', 'email-encoder-bundle') ?></span></label>
                     </td>
                 </tr>
                 <tr>
@@ -440,7 +479,7 @@ abstract class Eeb_Admin {
                     <th><?php _e('Use shortcodes in widgets', 'email-encoder-bundle') ?></th>
                     <td>
                         <label><input type="checkbox" name="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[shortcodes_in_widgets]" value="1" <?php checked('1', (int) $options['shortcodes_in_widgets']); ?> />
-                                <span><?php _e('Also use shortcodes in widgets.', 'email-encoder-bundle') ?></span>
+                                <span><?php _e('Also use shortcodes in widgets', 'email-encoder-bundle') ?></span>
                                 <br/><span class="description"><?php if (!$this->options['widget_logic_filter']) { _e('Notice: only works for text widgets!', 'email-encoder-bundle'); } else { _e('All text widgets', 'email-encoder-bundle'); } ?></span></label>
                         </label>
                     </td>
@@ -448,7 +487,7 @@ abstract class Eeb_Admin {
                 <tr>
                     <th><?php _e('Use deprecated names', 'email-encoder-bundle') ?></th>
                     <td><label><input type="checkbox" id="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[support_deprecated_names]" name="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[support_deprecated_names]" value="1" <?php checked('1', (int) $options['support_deprecated_names']); ?> />
-                            <span><?php _e('Keep supporting the old names for action, shortcodes and template functions.', 'email-encoder-bundle') ?></span>
+                            <span><?php _e('Keep supporting the old names for action, shortcodes and template functions', 'email-encoder-bundle') ?></span>
                             <br /><span class="description">These deprecated will still be available: <code>init_email_encoder_bundle</code>, <code>[encode_email]</code>, <code>[encode_content]</code>, <code>[email_encoder_form]</code>, <code>encode_email()</code>, <code>encode_content()</code>, <code>encode_email_filter()</code></span></label></td>
                 </tr>
                 </table>
@@ -466,7 +505,7 @@ abstract class Eeb_Admin {
                 <tr>
                     <th><?php _e('Check "succesfully encoded"', 'email-encoder-bundle') ?></th>
                     <td><label><input type="checkbox" id="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[show_encoded_check]" name="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[show_encoded_check]" value="1" <?php checked('1', (int) $options['show_encoded_check']); ?> />
-                            <span><?php _e('Show "successfully encoded" text for all encoded content, only when logged in as admin user.', 'email-encoder-bundle') ?></span>
+                            <span><?php _e('Show "successfully encoded" text for all encoded content, only when logged in as admin user', 'email-encoder-bundle') ?></span>
                             <br/><span class="description"><?php _e('This way you can check if emails are really encoded on your site.', 'email-encoder-bundle') ?></span>
                         </label>
                     </td>
@@ -474,7 +513,7 @@ abstract class Eeb_Admin {
                 <tr>
                     <th><?php _e('Choose admin menu position', 'email-encoder-bundle') ?></th>
                     <td><label><input type="checkbox" id="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[own_admin_menu]" name="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[own_admin_menu]" value="1" <?php checked('1', (int) $options['own_admin_menu']); ?> />
-                            <span><?php _e('Show as main menu item.', 'email-encoder-bundle') ?></span>
+                            <span><?php _e('Show as main menu item', 'email-encoder-bundle') ?></span>
                              <br /><span class="description">When disabled this page will be available under "<?php _e('Settings') ?>".</span>
                         </label>
                     </td>
@@ -490,7 +529,7 @@ abstract class Eeb_Admin {
 <?php
         } else if ($key === 'encode_form') {
 ?>
-            <p><?php _e('If you like you can also create you own secure mailto links manually with this form. Just copy the generated code and put it on your post, page or template.', 'email-encoder-bundle') ?></p>
+            <p><?php _e('If you like you can also create you own secure mailto links manually with this form. Just copy/paste the generated code and put it in your post, page or template.', 'email-encoder-bundle') ?></p>
 
             <hr style="border:1px solid #FFF; border-top:1px solid #EEE;" />
 
@@ -505,7 +544,7 @@ abstract class Eeb_Admin {
                 <tr>
                     <th><?php _e('Show "powered by"', 'email-encoder-bundle') ?></th>
                     <td><label><input type="checkbox" id="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[powered_by]" name="<?php echo EMAIL_ENCODER_BUNDLE_OPTIONS_NAME ?>[powered_by]" value="1" <?php checked('1', (int) $options['powered_by']); ?> />
-                            <span><?php _e('Show the "powered by"-link on bottom of the encoder form', 'email-encoder-bundle') ?></span>
+                            <span><?php _e('Show a "powered by" link on bottom of the encoder form', 'email-encoder-bundle') ?></span>
                         </label>
                     </td>
                 </tr>
@@ -518,56 +557,31 @@ abstract class Eeb_Admin {
             <br class="clear" />
 
 <?php
-        } else if ($key === 'future') {
-?>
-
-            <p>The support and further development of <strong>Email Encoder Bundle</strong> will soon come to an end and will continue as <strong>WP Mailto Links</strong>.</p>
-
-            <p>Therefore I would like to know, why do you like this plugin? Which features or settings do you use?
-                <br>And what features are you missing in the WP Mailto Links plugin to make the transfer?
-            </p>
-            
-            <p>Please share your thoughts on <a href="https://wordpress.org/support/topic/why-prefer-email-encoder-bundle-over-wp-mailto-links?replies=1" target="_blank">this page</a>.
-            </p>
-
-            <p><a class="button button-secondary" href="javascript:;" onclick="jQuery('#future-hide').click();">Hide this message</a></p>
-
-<?php
         } else if ($key === 'this_plugin') {
 ?>
             <ul>
                 <li><a href="#" class="eeb-help-link"><?php _e('Documentation', 'email-encoder-bundle') ?></a></li>
                 <li><a href="http://wordpress.org/support/plugin/email-encoder-bundle#postform" target="_blank"><?php _e('Report a problem', 'email-encoder-bundle') ?></a></li>
+                <li><a href="http://wordpress.org/support/plugin/email-encoder-bundle#postform" target="_blank"><?php _e('Get support', 'email-encoder-bundle') ?></a></li>
+                <li><strong><a href="http://wordpress.org/support/view/plugin-reviews/email-encoder-bundle" target="_blank"><?php _e('Rate the plugin ★★★★★', 'email-encoder-bundle') ?></a></strong></li>
             </ul>
 
-            <p><strong><a href="http://wordpress.org/support/view/plugin-reviews/email-encoder-bundle" target="_blank"><?php _e('Please rate this plugin!', 'email-encoder-bundle') ?></a></strong></p>
 <?php
         } else if ($key === 'other_plugins') {
 ?>
-            <h4><img src="<?php echo plugins_url('images/icon-wp-external-links.png', EMAIL_ENCODER_BUNDLE_FILE) ?>" width="16" height="16" /> WP External Links -
-                <?php if (is_plugin_active('wp-external-links/wp-external-links.php')): ?>
-                    <a href="<?php echo get_bloginfo('url') ?>/wp-admin/options-general.php?page=wp-external-links/wp-external-links.php"><?php _e('Settings') ?></a>
-                <?php elseif( file_exists( WP_PLUGIN_DIR . '/wp-external-links/wp-external-links.php')): ?>
-                    <a href="<?php echo get_bloginfo('url') ?>/wp-admin/plugins.php?plugin_status=inactive"><?php _e('Activate', 'email-encoder-bundle') ?></a>
-                <?php else: ?>
-                    <a href="<?php echo get_bloginfo('url') ?>/wp-admin/plugin-install.php?tab=search&type=term&s=WP+External+Links+freelancephp&plugin-search-input=Search+Plugins"><?php _e('Get this plugin', 'email-encoder-bundle') ?></a>
-                <?php endif; ?>
-            </h4>
-            <p><?php _e('Manage external links on your site: open in new window/tab, set icon, add "external", add "nofollow" and more.', 'email-encoder-bundle') ?>
-                <br /><a href="http://wordpress.org/extend/plugins/wp-external-links/" target="_blank">WordPress.org</a> | <a href="http://www.freelancephp.net/wp-external-links-plugin/" target="_blank">FreelancePHP.net</a>
+            <h4><img src="<?php echo plugins_url('images/icon-301-redirects.png', EMAIL_ENCODER_BUNDLE_FILE) ?>"> 301 Redirects</h4>
+            <p>Easily manage and create 301 &amp; 302 redirects to improve SEO and visitor experience. User-friendly interface, easy to install and configure.
+                <br /><a href="<?php echo admin_url('plugin-install.php?s=301+Redirects+WebFactory+Ltd&tab=search&type=term'); ?>" target="_blank">Install now for free</a> | <a href="https://wordpress.org/plugins/eps-301-redirects/" target="_blank">More info</a>
             </p>
 
-            <h4><img src="<?php echo plugins_url('images/icon-wp-mailto-links.png', EMAIL_ENCODER_BUNDLE_FILE) ?>" width="16" height="16" /> WP Mailto Links -
-                <?php if (is_plugin_active('wp-mailto-links/wp-mailto-links.php')): ?>
-                    <a href="<?php echo get_bloginfo('url') ?>/wp-admin/options-general.php?page=wp-mailto-links/wp-mailto-links.php"><?php _e('Settings') ?></a>
-                <?php elseif( file_exists( WP_PLUGIN_DIR . '/wp-mailto-links/wp-mailto-links.php')): ?>
-                    <a href="<?php echo get_bloginfo('url') ?>/wp-admin/plugins.php?plugin_status=inactive"><?php _e('Activate', 'email-encoder-bundle') ?></a>
-                <?php else: ?>
-                    <a href="<?php echo get_bloginfo('url') ?>/wp-admin/plugin-install.php?tab=search&type=term&s=WP+Mailto+Links+freelancephp&plugin-search-input=Search+Plugins"><?php _e('Get this plugin', 'email-encoder-bundle') ?></a>
-                <?php endif; ?>
-            </h4>
-            <p><?php _e('Manage mailto links on your site and protect emails from spambots, set mail icon and more.', 'email-encoder-bundle') ?>
-                <br /><a href="http://wordpress.org/extend/plugins/wp-mailto-links/" target="_blank">WordPress.org</a> | <a href="http://www.freelancephp.net/wp-mailto-links-plugin/" target="_blank">FreelancePHP.net</a>
+            <h4><img src="<?php echo plugins_url('images/icon-google-maps-widget.png', EMAIL_ENCODER_BUNDLE_FILE) ?>"> Google Maps Widget</h4>
+            <p>Tired of buggy &amp; slow Google Maps plugins that take hours to setup? With Google Maps Widget you’ll have a perfect map with a thumbnail &amp; lightbox in minutes!
+                <br /><a href="<?php echo admin_url('plugin-install.php?s=Google+Maps+Widget+WebFactoryLtd&tab=search&type=term'); ?>" target="_blank">Install now for free</a> | <a href="https://gmapswidget.com/" target="_blank">More info</a>
+            </p>
+            
+            <h4><img src="<?php echo plugins_url('images/icon-security-ninja.png', EMAIL_ENCODER_BUNDLE_FILE) ?>"> Security Ninja</h4>
+            <p>Perform 50+ security tests with one click. Get a color-coded report on your site's security &amp; how to secure it. Easy to use! Protecting sites like yours for over 7 years.
+                <br /><a href="<?php echo admin_url('plugin-install.php?s=Web+Factory+Ltd+Security+Ninja+WordPress+Security+50&tab=search&type=term'); ?>" target="_blank">Install now for free</a> | <a href="https://wpsecurityninja.com/" target="_blank">More info</a>
             </p>
 <?php
         }
@@ -629,17 +643,17 @@ abstract class Eeb_Admin {
     private function get_help_text($key) {
         if ($key === 'quickstart') {
             $plugin_title = get_admin_page_title();
-            $icon_url = plugins_url('images/icon-email-encoder-bundle.png', EMAIL_ENCODER_BUNDLE_FILE);
+            $icon_url = plugins_url('images/icon-email-encoder.png', EMAIL_ENCODER_BUNDLE_FILE);
             $quick_start_url = plugins_url('images/quick-start.png', EMAIL_ENCODER_BUNDLE_FILE);
             $version = EMAIL_ENCODER_BUNDLE_VERSION;
 
             $content = sprintf(__('<h3><img src="%s" width="16" height="16" /> %s - version %s</h3>'
-                     . '<p>The plugin works out-of-the-box. All mailto links in your posts, pages, comments and (text) widgets will be encoded (by default). <br/>If you also want to encode plain email address as well, you have to check the option.</p>'
+                     . '<p>By default, out-of-the-box all mailto links in your posts, pages, comments and (text) widgets will be encoded and protected. <br/>If you also want to encode plain email address, you have to enable that option.</p>'
                      . '<img src="%s" width="600" height="273" />'
                      , 'email-encoder-bundle'), $icon_url, $plugin_title, $version, $quick_start_url);
         } else if ($key === 'shortcodes') {
             $content = __('<h3>Shortcodes</h3>'
-                     . '<p>You can use these shortcodes within your post or page.</p>'
+                     . '<p>You can use these shortcodes within your posts or pages.</p>'
                      . '<h4>eeb_email</h4>'
                      . '<p>Create an encoded mailto link:</p>'
                      . '<p><code>[eeb_email email="..." display="..."]</code></p>'
@@ -706,7 +720,7 @@ abstract class Eeb_Admin {
         } else if ($key === 'filters') {
             $content = __('<h3>Filter Hooks</h3>'
                      . '<h4>eeb_mailto_regexp</h4>'
-                     . '<p>You can change the regular expression used for searching mailto links.</p>'
+                     . '<p>You can change the regular expression used to search for mailto links.</p>'
                      . '<pre><code><&#63;php' . "\n"
                      . 'add_filter(\'eeb_mailto_regexp\', \'change_mailto_regexp\');' . "\n\n"
                      . 'function change_mailto_regexp($regexp) {' . "\n"
@@ -714,7 +728,7 @@ abstract class Eeb_Admin {
                      . '}' . "\n"
                      . '&#63;></code></pre>'
                      . '<h4>eeb_email_regexp</h4>'
-                     . '<p>You can change the regular expression used for searching mailto links.</p>'
+                     . '<p>You can change the regular expression used to search for mailto links.</p>'
                      . '<pre><code><&#63;php' . "\n"
                      . 'add_filter(\'eeb_email_regexp\', \'change_email_regexp\');' . "\n\n"
                      . 'function change_email_regexp($regexp) {' . "\n"
@@ -733,13 +747,14 @@ abstract class Eeb_Admin {
                      , 'email-encoder-bundle');
         } else if ($key === 'faq') {
             $content = __('<h3>FAQ</h3>'
-                     . '<p>Please check the <a href="http://wordpress.org/extend/plugins/email-encoder-bundle/faq/" target="_blank">FAQ on the Plugin site</a>.'
+                     . '<p>Please see the <a href="http://wordpress.org/extend/plugins/email-encoder-bundle/faq/" target="_blank">official FAQ</a>.'
                      , 'email-encoder-bundle');
         } else if ($key === 'sidebar') {
-            $content = __('<h4>About the author</h4>'
+            $content = __('<h4>More Info</h4>'
                      . '<ul>'
-                     . '<li><a href="http://www.freelancephp.net/" target="_blank">FreelancePHP.net</a></li>'
-                     . '<li><a href="http://www.freelancephp.net/contact/" target="_blank">Contact</a></li>'
+                     . '<li><a href="https://profiles.wordpress.org/webfactory/#content-plugins" target="_blank">Quality free plugins</a></li>'
+                     . '<li><a href="http://wordpress.org/support/plugin/email-encoder-bundle#postform" target="_blank">Get Support</a></li>'
+                     . '<li><a href="https://webfactoryltd.com/" target="_blank">WebFactory Ltd</a></li>'
                      . '</ul>'
                      , 'email-encoder-bundle');
         } else {
@@ -766,7 +781,7 @@ abstract class Eeb_Admin {
         $show_powered_by = (bool) $this->options['powered_by'];
         $powered_by = '';
         if ($show_powered_by) {
-            $powered_by .= '<p class="powered-by">' . __('Powered by', 'email-encoder-bundle') . ' <a rel="external" href="http://www.freelancephp.net/email-encoder-php-class-wp-plugin/">Email Encoder Bundle</a></p>';
+            $powered_by .= '<p class="powered-by">' . __('Powered by free', 'email-encoder-bundle') . ' <a rel="external" href="https://wordpress.org/plugins/email-encoder-bundle/">Email Encoder</a></p>';
         }
 
         $labels = array(
@@ -837,5 +852,3 @@ FORM;
 } // end class Eeb_Admin
 
 endif;
-
-/* ommit PHP closing tag, to prevent unwanted whitespace at the end of the parts generated by the included files */
