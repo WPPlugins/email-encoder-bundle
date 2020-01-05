@@ -3,8 +3,8 @@ Contributors: ironikus
 Tags: anti spam, protect, encode, encrypt, hide, antispam, mailto, spambot, secure, e-mail, email, mail
 Requires at least: 4.7
 Requires PHP: 5.1
-Tested up to: 5.3
-Stable tag: 2.0.4
+Tested up to: 5.3.2
+Stable tag: 2.0.5
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -120,6 +120,10 @@ Yes, since version 1.3.0 also special characters are supported.
 * Title icon on Admin Options Page was made by [Jack Cai](http://www.doublejdesign.co.uk/)
 
 == Changelog ==
+
+= 2.0.5 =
+* Feature: Soft-Encode all HTML tags + new settings item (This will prevent complex plugins from breaking)
+* Dev: New filter for randomization of javascript escaping methods
 
 = 2.0.4 =
 * Feature: Exclude script tags from being encoded
