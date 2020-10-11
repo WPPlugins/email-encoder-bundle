@@ -313,11 +313,18 @@ class Email_Encoder_Validate{
 
         foreach( $soft_attributes as $ident => $regex ){
 
-            $array = array();
-            preg_match_all( $regex, $content, $array ) ;
+            $attributes = array();
+            preg_match_all( $regex, $content, $attributes );
+            
+            if( is_array( $attributes ) && isset( $attributes[0] ) ){
+                foreach( $attributes[0] as $single ){
 
-            foreach( $array as $single ){
-                $content = str_replace( $single, $this->filter_plain_emails( $single, null, $protection_method, false ), $content );
+                    if( empty( $single ) ){
+                        continue;
+                    }
+
+                    $content = str_replace( $single, $this->filter_plain_emails( $single, null, $protection_method, false ), $content );
+                }
             }
 
         }
@@ -354,10 +361,18 @@ class Email_Encoder_Validate{
                             if( strpos( $attr->nodeValue, '@' ) !== FALSE ){
                                 $single_tags = array();
                                 preg_match_all( '/' . $attr->nodeName . '=["\']([^"]*)["\']/i', $content, $single_tags );
-    
-                                foreach( $single_tags as $single ){
-                                    $content = str_replace( $single, $this->filter_plain_emails( $single, null, $protection_method, false ), $content );
+                                
+                                if( is_array( $single_tags ) && isset( $single_tags[0] ) ){
+                                    foreach( $single_tags[0] as $single ){
+
+                                        if( empty( $single ) ){
+                                            continue;
+                                        }
+
+                                        $content = str_replace( $single, $this->filter_plain_emails( $single, null, $protection_method, false ), $content );
+                                    }
                                 }
+                                
                             }
                         }
                     }
@@ -626,6 +641,7 @@ class Email_Encoder_Validate{
 
         $convert_plain_to_image = (bool) EEB()->settings->get_setting( 'convert_plain_to_image', true, 'filter_body' );
         $protection_text = __( EEB()->settings->get_setting( 'protection_text', true ), 'email-encoder-bundle' );
+        $raw_display = $display;
 
         // get display out of array (result of preg callback)
         if ( is_array( $display ) ) {
@@ -633,14 +649,14 @@ class Email_Encoder_Validate{
         }
 
         if( $convert_plain_to_image ){
-            return '<img src="' . $this->generate_email_image_url( $display ) . '" />';
+            $display = '<img src="' . $this->generate_email_image_url( $display ) . '" />';
+        } elseif( $protection_method !== 'without_javascript' ){
+            $display = $this->dynamic_js_email_encoding( $display, $protection_text );
+        } else {
+            $display = $this->encode_email_css( $display );
         }
 
-        if( $protection_method !== 'without_javascript' ){
-            return $this->dynamic_js_email_encoding( $display, $protection_text );
-        }
-
-        return $this->encode_email_css( $display );
+        return apply_filters( 'eeb/validate/get_protected_display', $display, $raw_display, $protection_method, $protection_text );
         
     }
 
