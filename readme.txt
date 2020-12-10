@@ -1,24 +1,25 @@
 === Email Encoder - Protect Email Addresses ===
 Contributors: ironikus
-Tags: anti spam, protect, encode, encrypt, hide, antispam, mailto, spambot, secure, e-mail, email, mail
+Tags: anti spam, protect, encode, encrypt, hide, antispam, phone number, spambot, secure, e-mail, email, mail
 Requires at least: 4.7
 Requires PHP: 5.1
-Tested up to: 5.5.1
-Stable tag: 2.0.9
+Tested up to: 5.6
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Protect email addresses on your site and hide them from spambots. Easy to use & flexible.
+Protect email addresses and phone numbers on your site and hide them from spambots. Easy to use & flexible.
 
 == Description ==
 
 Full site protection for your email addresses from spam-bots, email harvesters and other robots. No configuration needed.
-Also supports [foggy.email](https://foggy.email/) and protects phone numbers or any other text using our integrated `[eeb_protect_content]` shortcode.
+Also supports [foggy.email](https://foggy.email/) and protects phone numbers or any other text using our integrated `[eeb_protect_content]` shortcode or href attribute encoding.
 
 = Features =
 * Full page protection for all of your emails
 * Instant results (No confiruation needed)
 * Protects mailto links, plain emails, email input fields, RSS feeds and much more
+* Protect phone number links, ftp, skype, file and other custom link attributes
 * Autmoatic protection technique detection (Our plugin chooses automatically the best protection technique for each email)
 * Exclude posts and pages from protection
 * Automatically convert plain emails to mailto-links
@@ -87,8 +88,7 @@ All email addresses are protected automatically by default, so it is not necessa
 
 In case you wish to customize it, we also offer some neatsettings,  shortcodes and template functions. Please check the settings page within your WordPress website or [our documentation](https://ironikus.com/docs/article-categories/email-encoder/)
 
-The visitors will see everything as normal, but the source behind it will now be encoded (for spambots), and looks, for example, like the code down below (Depending on your settings):
-`<script type="text/javascript">/*<![CDATA[*/ML="mo@k<insc:r.y=-Ehe a\">f/lMt";MI="4CB8HC77=D0C5HJ1>H563DB@:AF=D0C5HJ190<6C0A2JA7J;6HDBBJ5JHA=DI<B?0C5HDEI<B?0C5H4GCE";OT="";for(j=0;j<MI.length;j++){OT+=ML.charAt(MI.charCodeAt(j)-48);}document.write(OT);/*]]>*/</script><noscript>*protected email*</noscript>`
+The visitors will see everything as normal, but the source behind it will now be encoded.
 
 For more information, please check out the [following page](https://ironikus.com/docs/knowledge-base/what-will-be-protected-2/)
 
@@ -125,6 +125,13 @@ Yes, since version 1.3.0 also special characters are supported.
 * Title icon on Admin Options Page was made by [Jack Cai](http://www.doublejdesign.co.uk/)
 
 == Changelog ==
+
+= 2.1.0 =
+* Feature: New advanced setting to automatically protect custom link attributes such as tel:, file:, ftp:, skype:, etc. (Protect custom href attributes)
+* Tweak: Adjust JS documentation
+* Tweak: Adjust readme file
+* Tweak: Allow a hard-reset on foggy.email aliases 
+* Dev: New filter eeb/integrations/foggy_email/http_args for manipulating the http arguments send over to foggy.email
 
 = 2.0.9 =
 * Fix: Issue with not properly validated soft-encoded attribute tags on the dom attributes
