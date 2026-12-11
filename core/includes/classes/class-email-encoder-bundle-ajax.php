@@ -1,123 +1,103 @@
 <?php
 
-/**
- * Class Email_Encoder_Ajax
- *
- * Thats where we bring the plugin to life
- *
- * @since 2.0.0
- * @package EEB
- * @author Ironikus <info@ironikus.com>
- */
+namespace Legacy\EmailEncoderBundle;
+
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+use OnlineOptimisation\EmailEncoderBundle\Traits\PluginHelper;
 
 class Email_Encoder_Ajax{
 
-	/**
-	 * The main page name for our admin page
-	 *
-	 * @var string
-	 * @since 2.0.0
-	 */
-	private $page_name;
+    use PluginHelper;
 
-	/**
-	 * The main page title for our admin page
-	 *
-	 * @var string
-	 * @since 2.0.0
-	 */
-	private $page_title;
+    public function boot(): void {
+	    add_action( 'init', [ $this, 'register_hooks' ] );
+    }
 
-	/**
-	 * Our Email_Encoder_Run constructor.
-	 */
-	function __construct(){
-		$this->page_name    = EEB()->settings->get_page_name();
-		$this->page_title   = EEB()->settings->get_page_title();
-		$this->add_hooks();
-	}
+    public function register_hooks(): void
+    {
+        $EEB  = Email_Encoder::instance();
+        $page = $EEB->settings->get_page_name();
 
-	/**
-	 * Define all of our necessary hooks
-	 */
-	private function add_hooks(){
-        add_action( 'wp_enqueue_scripts', array( $this, 'load_ajax_scripts_styles' ), EEB()->settings->get_hook_priorities( 'load_ajax_scripts_styles' ) );
-        add_action( 'admin_enqueue_scripts',    array( $this, 'load_ajax_scripts_styles' ), EEB()->settings->get_hook_priorities( 'load_ajax_scripts_styles_admin' ) );
+        // Only checks which AJAX action is running; handle() verifies the nonce.
+        // phpcs:disable WordPress.Security.NonceVerification.Missing
+        $is_target_admin_page = $EEB->helpers->is_page( $page )
+            || ( wp_doing_ajax() && isset( $_POST['action'] ) && is_string( $_POST['action'] ) && sanitize_key( wp_unslash( $_POST['action'] ) ) === 'eeb_get_email_form_output' )
+        ;
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
 
-		add_action( 'wp_ajax_eeb_get_email_form_output', array( $this, 'eeb_ajax_email_encoder_response' ) );
-		add_action( 'wp_ajax_nopriv_eeb_get_email_form_output', array( $this, 'eeb_ajax_email_encoder_response' ) );
-	}
-
-	/**
-	 * ######################
-	 * ###
-	 * #### SCRIPTS & STYLES
-	 * ###
-	 * ######################
-	 */
-
-     /**
-	 * Register all necessary scripts and styles
-	 *
-	 * @since    2.0.0
-	 */
-	public function load_ajax_scripts_styles() {
-        $display_encoder_form = (bool) EEB()->settings->get_setting( 'display_encoder_form', true, 'encoder_form' );
-
-        if( $display_encoder_form ){
-            $js_version_form  = date( "ymd-Gis", filemtime( EEB_PLUGIN_DIR . 'core/includes/assets/js/encoder-form.js' ));
-            wp_enqueue_script( 'eeb-js-ajax-ef', EEB_PLUGIN_URL . 'core/includes/assets/js/encoder-form.js', array('jquery'), $js_version_form, true );
-            wp_localize_script( 'eeb-js-ajax-ef', 'eeb_ef', array(
-                'ajaxurl' => admin_url( 'admin-ajax.php' ),
-                'security' => wp_create_nonce( $this->page_name )
-            ));
+        if ( $is_target_admin_page ) {
+            add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_scripts' ] );
+            add_action( 'wp_ajax_eeb_get_email_form_output', [ $this, 'handle' ] );
         }
-		
-	}
 
-	/**
-	 * ######################
-	 * ###
-	 * #### CORE LOGIC
-	 * ###
-	 * ######################
-	 */
+        // The [eeb_form] shortcode and eeb_form() template tag are always
+        // available on the frontend; the public AJAX endpoint always
+        // listens. The form JS is enqueued lazily by EncoderForm itself
+        // when the form actually renders — covers shortcodes in widgets,
+        // FSE blocks, theme files, and template-tag calls without
+        // scanning post_content site-wide.
+        add_action( 'wp_ajax_nopriv_eeb_get_email_form_output', [ $this, 'handle' ] );
+    }
 
-	public function eeb_ajax_email_encoder_response(){
-		check_ajax_referer( $this->page_name, 'eebsec' );
 
-        $email = html_entity_decode( sanitize_email( $_POST['eebEmail'] ) );
-        $method = sanitize_text_field( $_POST['eebMethod'] );
-        $display = html_entity_decode( $_POST['eebDisplay'] );
-		$custom_class = (string) EEB()->settings->get_setting( 'class_name', true );
-		$protection_text = __( EEB()->settings->get_setting( 'protection_text', true ), 'email-encoder-bundle' );
+    public function enqueue_scripts(): void
+    {
+        $file = EEB_PLUGIN_DIR . 'core/includes/assets/js/encoder-form.js';
+        $ver  = file_exists( $file ) ? filemtime( $file ) : false;
 
-		if( empty( $display ) ) {
-			$display = $email;
-        } else {
-            $display = wp_kses_post( $display );
-		}
+        wp_enqueue_script(
+            'eeb-js-ajax-ef',
+            EEB_PLUGIN_URL . 'core/includes/assets/js/encoder-form.js',
+            [ 'jquery' ],
+            (string) $ver,
+            true
+        );
 
-		$display = sanitize_text_field( $display );
-		
-		$class_name = ' class="' . esc_attr( $custom_class ) . '"';
-		$mailto = '<a href="mailto:' . $email . '"'. $class_name . '>' . $display . '</a>';
-		
-		switch( $method ){
-			case 'rot13':
-				$mailto = EEB()->validate->encode_ascii( $mailto, $protection_text );
-				break;
-			case 'escape':
-				$mailto = EEB()->validate->encode_escape( $mailto, $protection_text );
-				break;
-			case 'encode':
-			default:
-				$mailto = '<a href="mailto:' . antispambot( $email ) . '"'. $class_name . '>' . antispambot( $display ) . '</a>';
-				break;
-		}
+        wp_localize_script( 'eeb-js-ajax-ef', 'eeb_ef', [
+            'ajaxurl'  => admin_url( 'admin-ajax.php' ),
+            'security' => wp_create_nonce( 'eeb_form' )
+        ] );
+    }
 
-		echo apply_filters( 'eeb/ajax/encoder_form_response', $mailto );
+
+    public function handle(): void
+    {
+        check_ajax_referer( 'eeb_form', 'eebsec' );
+
+        $email   = isset( $_POST['eebEmail'] ) && is_string( $_POST['eebEmail'] ) ? sanitize_email( wp_unslash( $_POST['eebEmail'] ) ) : '';
+        $method  = isset( $_POST['eebMethod'] ) && is_string( $_POST['eebMethod'] ) ? sanitize_text_field( wp_unslash( $_POST['eebMethod'] ) ) : '';
+        $display = isset( $_POST['eebDisplay'] ) && is_string( $_POST['eebDisplay'] ) ? wp_kses_post( wp_unslash( $_POST['eebDisplay'] ) ) : '';
+        $display = $display ?: $email;
+
+        $class     = esc_attr( $this->getSetting( 'class_name', true ) );
+        $protect   = (string) $this->getSetting( 'protection_text', true );
+        $link      = '<a href="mailto:' . esc_attr( $email ) . '" class="' . $class . '">' . $display . '</a>';
+
+        switch ( $method ) {
+            case 'rot13':
+                $link = $this->encodeAscii($link, $protect);
+                break;
+
+            case 'escape':
+                $link = $this->encodeEscape($link, $protect);
+                break;
+
+            default:
+                // $display is HTML: obfuscate its text only (see Encoding::obfuscate_html()).
+                $link = '<a href="mailto:' . esc_attr( antispambot( $email ) ) . '" class="' . $class . '">' . $this->validate()->encoding->obfuscate_html( $display ) . '</a>';
+        }
+
+        # @TODO: Proper way to do this
+        // wp_send_json_success( apply_filters('eeb/ajax/encoder_form_response', $link) );
+
+        // The response is code for the visitor to copy (encoder-form.js puts it in a textarea),
+        // not a page: send it as plain text so a browser never renders it as HTML.
+        header( 'Content-Type: text/plain; charset=' . get_option( 'blog_charset' ) );
+
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Plain-text response (see the header above): it is the encoded link code shown in the form's textarea; escaping it would change the code.
+        echo apply_filters('eeb/ajax/encoder_form_response', $link);
         exit;
-	 }
+    }
 
 }

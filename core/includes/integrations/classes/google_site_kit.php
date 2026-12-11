@@ -1,56 +1,39 @@
 <?php
 
-// Exit if accessed directly.
-if ( !defined( 'ABSPATH' ) ) exit;
+namespace Legacy\EmailEncoderBundle\Integration;
 
-if( ! class_exists( 'Email_Encoder_Integration_Google_Site_Kit' ) ){
+if ( ! defined( 'ABSPATH' ) ) exit;
 
-    /**
-     * Class Email_Encoder_Integration_Google_Site_Kit
-     *
-     * This class integrates support for Google Site Kit plugin https://wordpress.org/plugins/google-site-kit/
-     *
-     * @since 2.0.7
-     * @package EEB
-     * @author Ironikus <info@ironikus.com>
-     */
+use OnlineOptimisation\EmailEncoderBundle\Integrations\IntegrationInterface;
+use OnlineOptimisation\EmailEncoderBundle\Traits\PluginHelper;
 
-    class Email_Encoder_Integration_Google_Site_Kit{
+class GoogleSiteKit implements IntegrationInterface {
 
-        /**
-         * Our Email_Encoder_Run constructor.
-         */
-        function __construct(){
-            add_filter( 'googlesitekit_admin_data', array( $this, 'soft_encode_googlesitekit_admin_data' ), 100, 1 );
-        }
+    use PluginHelper;
 
-        /**
-         * ######################
-         * ###
-         * #### CORE LOGIC
-         * ###
-         * ######################
-         */
-
-        public function soft_encode_googlesitekit_admin_data( $admin_data ){
-
-            $soft_encode = apply_filters( 'eeb/integrations/google_site_kit/soft_encode', true );
-
-            if( isset( $admin_data['userData'] ) && isset( $admin_data['userData']['email'] ) ){
-
-                if( $soft_encode ){
-                    $admin_data['userData']['email'] = antispambot( $admin_data['userData']['email'] );
-                } else {
-                    $admin_data['userData']['email'] = EEB()->validate->temp_encode_at_symbol( $admin_data['userData']['email'] );
-                }
-
-            }
-            
-            return $admin_data;
-        }
-        
-
+    public function boot(): void {
+        add_filter( 'googlesitekit_admin_data', [ $this, 'soft_encode_admin_data' ], 100, 1 );
     }
 
-    new Email_Encoder_Integration_Google_Site_Kit();
+
+    /**
+     * @param array< string, array< string, mixed > > $admin_data
+     * @return array< string, array< string, mixed > >
+     */
+    public function soft_encode_admin_data( $admin_data ) {
+
+        $soft_encode = apply_filters( 'eeb/integrations/google_site_kit/soft_encode', true );
+
+        if ( isset( $admin_data['userData'] ) && isset( $admin_data['userData']['email'] ) ) {
+
+            $admin_data['userData']['email'] = $soft_encode
+                ? antispambot( $admin_data['userData']['email'] )
+                : $this->validate()->encoding->temp_encode_at_symbol( $admin_data['userData']['email'] )
+            ;
+
+        }
+
+        return $admin_data;
+    }
+
 }

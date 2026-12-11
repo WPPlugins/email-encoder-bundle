@@ -1,43 +1,26 @@
 <?php
 
-// Exit if accessed directly.
-if ( !defined( 'ABSPATH' ) ) exit;
+namespace Legacy\EmailEncoderBundle\Integration;
 
-if( ! class_exists( 'Email_Encoder_Integration_The_Events_Calendar' ) ){
+if ( ! defined( 'ABSPATH' ) ) exit;
 
-    /**
-     * Class Email_Encoder_Integration_The_Events_Calendar
-     *
-     * This class integrates support for The Events Calendar https://de.wordpress.org/plugins/the-events-calendar/
-     *
-     * @since 2.0.7
-     * @package EEB
-     * @author Ironikus <info@ironikus.com>
-     */
+use OnlineOptimisation\EmailEncoderBundle\Integrations\IntegrationInterface;
 
-    class Email_Encoder_Integration_The_Events_Calendar{
+class EventsCalendar implements IntegrationInterface {
 
-        /**
-         * Our Email_Encoder_Run constructor.
-         */
-        function __construct(){
-            add_filter( 'tribe_get_organizer_email', array( $this, 'deactivate_tribe_email_filter' ), 100, 2 );
-        }
-
-        /**
-         * ######################
-         * ###
-         * #### CORE LOGIC
-         * ###
-         * ######################
-         */
-
-        public function deactivate_tribe_email_filter( $filtered_email, $unfiltered_email ){
-            return $unfiltered_email;
-        }
-        
-
+    public function boot(): void {
+        add_filter( 'tribe_get_organizer_email', [ $this, 'deactivate_logic' ], 100, 2 );
     }
 
-    new Email_Encoder_Integration_The_Events_Calendar();
+
+    /**
+     * @param string|null $filtered_email
+     * @param string $unfiltered_email
+     * @return string
+     */
+    public function deactivate_logic( $filtered_email, $unfiltered_email ): string {
+        return $unfiltered_email;
+    }
+
 }
+

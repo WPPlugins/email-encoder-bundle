@@ -1,16 +1,16 @@
 === Email Encoder - Protect Email Addresses and Phone Numbers ===
-Contributors: ironikus
-Tags: anti spam, protect, encode, encrypt, hide, antispam, phone number, spambot, secure, e-mail, email, mail
+Contributors: onlineoptimisation
+Tags: anti spam, protect, encode, encrypt, hide
 Requires at least: 4.7
-Requires PHP: 5.1
-Tested up to: 6.1
-Stable tag: 2.1.4
+Requires PHP: 7.4
+Tested up to: 7.2
+Stable tag: 2.5.7
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Author URI: https://wpemailencoder.com/
 Plugin URI: https://wordpress.org/plugins/email-encoder-bundle/
-Contributors: ironikus
-Donate link: https://paypal.me/ironikus
+Contributors: onlineoptimisation
+Donate link: https://paypal.me/onlineoptimisation
 
 Protect email addresses and phone numbers on your site and hide them from spambots. Easy to use & flexible.
 
@@ -33,7 +33,7 @@ It also protects phone numbers or any other text using our integrated `[eeb_prot
 * Shortcode support: `[eeb_protect_emails]`, `[eeb_protect_content]`, `[eeb_mailto]`, `[eeb_form]`
 * Template tag support: `eeb_protect_emails()`, `eeb_protect_content()`, `eeb_mailto()`, `eeb_form()`
 * Protect phone numbers (or any text or html)
-* Also supports special chars, like é, â, ö, Chinese characters etcetera
+* Also supports special chars, like Ã©, Ã¢, Ã¶, Chinese characters etcetera
 * Use the Encoder Form to manually create encoded scripts
 
 = Compatibilities =
@@ -69,7 +69,7 @@ We also offer custom shortcodes and template functions to protect phone numbers 
 
 = How can I test if an email address (or other content) is encoded? =
 
-You can test this in three different ways. 
+You can test this in three different ways.
 
 The easiest (and most efficient) way is to use our website checker, which looks over your website and detects unprotected emails. It is completely free and you can [find it here](https://wpemailencoder.com/email-protection-checker/) on our website.
 
@@ -83,7 +83,7 @@ Now your (real) source code will be shown. Your email address should not be show
 
 = How do I encode my email address(es)? =
 
-All email addresses are protected automatically by default, so it is not necessary to configure anything else. 
+All email addresses are protected automatically by default, so it is not necessary to configure anything else.
 
 In case you wish to customize it, we also offer some neatsettings,  shortcodes and template functions. Please check the settings page within your WordPress website or [our documentation](https://wpemailencoder.com/)
 
@@ -100,12 +100,13 @@ For other parts of your site you can use the template function `eeb_protect_cont
 
 = My website looks broken after activating the plugin. What to do? =
 
-First: Don't panic! 
+First: Don't panic!
 Simply create a support request within the [support forum](http://wordpress.org/support/plugin/email-encoder-bundle#postform) and we will come back to you as soon as possible with help.
 
 = How can I encode content of BBPress, WP e-commerce or other plugins? =
 
-Every content will be automatically protected. In case you find something, that doesn't work from your end, we are very happy to help! 
+Every content will be automatically protected. In case you find something, that doesn't work from your end, we are very happy to help!
+Our plugin is fully compatible with [WP Webhooks](https://wp-webhooks.com/) and plugins created via [Pluginplate](https://pluginplate.com/)
 
 = Can I use special characters (like Chinese)? =
 
@@ -124,6 +125,186 @@ Yes, since version 1.3.0 also special characters are supported.
 * Title icon on Admin Options Page was made by [Jack Cai](http://www.doublejdesign.co.uk/)
 
 == Changelog ==
+
+= 2.5.7: December 11, 2026 =
+* Security: Fixed a stored cross-site scripting (XSS) issue in the "Encode (HTML)" method of the [eeb_mailto] and [eeb_protect_content] shortcodes (`method="encode"`): HTML in the display text could become a live script. Only users who can write posts (Contributor and above) could add it. The method, also used by the template functions and the encoder form, now encodes only the text and keeps HTML tags as they are. Please update.
+* Security: A link in a comment whose title started with "@" was given an extra attribute (such as @click, which Alpine.js and Vue run as code)
+* Security: More hardening: the protection text and email image URLs are escaped, the encoder form answers in plain text, link attributes are read without any unescaping, and request values are unslashed and checked
+* Fix: Since 2.5.6, protected email links using the "without JavaScript" method could lose their address when it held non-ASCII characters (for example ?subject=Grüße)
+* Fix: Special characters in Protect custom href attributes could blank the page content
+* Tested up to WordPress 7.2
+
+= 2.5.6: November 24, 2026 =
+* Security: Fixed a stored cross-site scripting (XSS) issue in protected phone and other custom links (CVE-2026-111803). Only sites with a value such as "tel" in Protect custom href attributes were affected. Thanks to Wordfence for the responsible disclosure. Please update.
+* Security: Protected email links using the "without JavaScript" method now escape the link address the same way (CVE-2026-131691)
+* Fix: Admin notices that other plugins keep hidden (for example an empty "REST API error" notice from Real Cookie Banner) showed up on the Email Encoder settings page
+* Tested up to WordPress 7.1
+
+= 2.5.5: September 21, 2026 =
+* Fix: In Elementor's Icon List (and similar page-builder layouts) a protected email could drop onto a second line below its icon — the icon and text are now left exactly where the builder put them
+* Fix: With "Convert plain emails to images" enabled, protected phone links showed a broken image instead of the number
+* Fix: Phone numbers inside page-builder markup (for example an Elementor Icon List or Icon Box) are now fully hidden from bots, including the accessibility label, when "tel" is set in Protect custom href attributes
+
+= 2.5.4: September 18, 2026 =
+* Fix: The admin-only "encoded successfully" padlock icon kept showing next to protected emails even with the Security Check setting turned off (since 2.5.0)
+* Fix: Icon-only phone links (for example the phone icon in a Team or social block) lost their icon when "tel" was added to Protect custom href attributes — the icon is now kept and the phone number is still encoded
+
+= 2.5.3: August 4, 2026 =
+* Fix: Prevented harmless "DOMDocument::loadHTML(): Tag ... invalid" PHP warnings (visible in Query Monitor and debug logs) on pages containing inline SVG, for example sites built with Elementor or HivePress
+
+= 2.5.2: July 14, 2026 =
+* Fix: On iPhone/iPad, an email link set to open in a new tab (or opened via "Open Link in New Tab") could show a Safari "cannot run the script" error — email links are now real links that open the mail app cleanly in every case
+
+= 2.5.1: July 9, 2026 =
+* Fix: On large pages, a plain email inside another plugin's inline script data (for example the Helpie FAQ list) could be encoded there and break that script, spilling raw content into the space below the footer — inline scripts are now reliably skipped
+
+= 2.5.0: May 4, 2026 =
+* Feature: Redesigned settings page — branded header with logo and version, modern layout, friendlier form controls
+* Feature: Reorganised settings into clearer tabs, including a dedicated Exclusions tab and a tidied-up Tools tab housing the Manual Email Encoder
+* Feature: Active tab now persists in the URL so refreshes and shared links land in the right place
+* Feature: Save confirmations now appear as a centered toast instead of a top-of-page banner
+* Feature: Header action buttons for Email Protection Checker, Documentation, Report a Problem, Copy Support Info, and Leave a Review, each with hover tooltips
+* Feature: Help content moved inline into a dedicated Help tab
+* Fix: Toggling the "Show this page in the main menu item" setting no longer triggers a PHP deprecation notice from WordPress core
+* Fix: Unchecked checkboxes now persist their off state correctly
+* Fix: Insufficient-permissions message is now translatable
+* Fix: Several minor accessibility, focus-state, and translation polish items across the admin UI
+
+= 2.4.8: April 29, 2026 =
+* Fix: Emails inside `<select>` dropdown options now display correctly in Firefox (and consistently across all browsers)
+* Fix: Rich-text and styled markup inside mailto links (Divi 4 Text modules, Divi 5 Link blocks, etc.) is now preserved instead of being replaced with the encoded email
+* Fix: Emails with mailto links now render correctly in image-encoding mode when used with page builders such as WPForms and Elementor
+* Fix: Encoded emails using "best method (JavaScript disabled)" no longer show stray timestamp characters when the plugin's stylesheet is deferred or stripped by caching/builder layers
+
+= 2.4.7: April 22, 2026 =
+* Security: Escaped `data-enc-email` attribute output to close XSS bypass reported by WPScan (CVE-2026-2840 follow-up)
+
+= 2.4.6: April 8, 2026 =
+* Fix: Resolved _load_textdomain_just_in_time warning on WordPress 6.7+
+* Feature: Added "Copy Support Info" button to admin sidebar for easier support diagnostics
+* Tweak: Improved settings loading performance with two-phase initialization
+
+= 2.4.5: March 30, 2026 =
+* Security: Fixed stored XSS vulnerability in eeb_mailto shortcode (CVE-2026-2840)
+* Security: Replaced unsafe JavaScript execution with innerHTML in escape encoding method
+* Security: Added output escaping for protection text in noscript blocks
+* Security: Added attribute escaping in link construction methods
+* Security: Improved input sanitization in template functions
+* Fix: Fixed PHP 8.4 deprecation warning for implicit nullable parameter
+* Fix: Fixed license mismatch between plugin header and readme
+* Tweak: Resolved all WordPress Plugin Check issues
+* Tweak: Replaced deprecated PHP functions with WordPress equivalents
+
+= 2.4.4: February 16, 2026 =
+* Fix: Fixed bug with Events Calendar integration when filtered email is not defined
+
+= 2.4.3: February 3, 2026 =
+* Change: Significant internal improvements for long-term stability and maintainability
+* Fix: Reduced potential edge-case errors
+* Tweak: Improved consistency of internal validation logic
+
+= 2.4.2: January 16, 2026 =
+* Fix: Bug with pulling settings too early in the init hook that can cause compatibility issues with other plugins
+
+= 2.4.1: January 15, 2026 =
+* Fix: Fixed bug where get_settings() method can fail under special conditions
+
+= 2.4.0: January 8, 2026 =
+* Fix: Bug fixes
+
+= 2.3.9: December 30, 2025 =
+* Fix: Bug fixes
+
+= 2.3.8: December 26, 2025 =
+* Fix: Bug fixes
+
+= 2.3.7: December 25, 2025 =
+* Fix: Bug fixes
+
+= 2.3.6: December 24, 2025 =
+* Fix: Bug fixes
+
+= 2.3.5: December 24, 2025 =
+* Fix: Fixed issue with adding js and css files on some server configurations
+* Tweak: Minor improvements
+
+= 2.3.4: December 23, 2025 =
+* Fix: Fixed issue in 2.3.0 that has prevented plugin to work properly
+* Change: Minimum supported is PHP 7.4
+* Tweak: Various small tweaks, bug-fixes and imporovements
+* Tweak: Improved compatibility with old php 7.4
+
+= 2.3.3: December 23, 2025 =
+* Fix: Temporary set 2.2.5 as rollback to fix bug in latest version
+
+= 2.3.0: December 22, 2025 =
+* Fix: Security Patch (XSS)
+* Tweak: Changed file structure, modernised code for future upgrades, backwards compatible
+
+= 2.2.5: November 11, 2025 =
+* Fix: Fixed bug with image generation
+
+= 2.2.4: October 28, 2025 =
+* Tweak: Compatibility with HivePress plugin
+
+= 2.2.3: October 16, 2025 =
+* Fix: Fixed some PHP 8.4+ notices
+* Fix: Translations loading in time
+* Tweak: Compatibility with WP 6.8.3
+
+= 2.2.1: February 11, 2024 =
+* Tweak: Security Patch
+* Tweak: Provide compatibility if GD Library Not Enabled
+* Tweak: Compatibility with WP 6.4.3
+* Fix: Fixed some PHP 8.2+ notices
+* Fix: Fixed Automatic Translations for WPML: https://wpml.org/errata/email-encoder-protect-email-addresses-and-phone-numbers-there-is-a-problem-connecting-to-automatic-translation/
+
+= 2.2.2: June 15, 2024 =
+* Tweak: Minor Security Patch (Multisite)
+* Tweak: Add <br> tags to the allowed HTML for shortcodes
+* Tweak: Apply content filtering before executing shortcodes for [eeb_protect_content]
+
+= 2.2.1: February 11, 2024 =
+* Tweak: Security Patch
+* Tweak: Provide compatibility if GD Library Not Enabled
+* Tweak: Compatibility with WP 6.4.3
+* Fix: Fixed some PHP 8.2+ notices
+* Fix: Fixed Automatic Translations for WPML: https://wpml.org/errata/email-encoder-protect-email-addresses-and-phone-numbers-there-is-a-problem-connecting-to-automatic-translation/
+
+= 2.2.0: January 11, 2024 =
+* Feature: Exclude pages with query parameters from being protected (Advanced setting: Exclude URL parameters from protection)
+* Tweak: Optimized performance for Javascript and Style enqueues
+* Dev: Added new filter hook "eeb/frontend/apply_protection" to manually prevent protection of certain pages
+* Dev: Added new filter hook "eeb/validate/is_query_parameter_excluded" to filter the query parameter exclusions
+
+= 2.1.10: January 09, 2024 =
+* Optimized Helpfiles
+* PHP 8.x improvements
+* Security Patch
+
+= 2.1.9: November 11, 2023 =
+* Optimized wp.org links
+* Security Patch
+
+= 2.1.8: August 27, 2023 =
+* Security Patch for XSS vulnerability within the [eeb_mailto] shortcode when using the "email" tag (Thanks to Wordfence)
+
+= 2.1.7: June 23, 2023 =
+* Tweak: Provide compatibility with the Avada Builder
+
+= 2.1.6: May 10, 2023 =
+* Tweak: Provide compatibility with Bricks Builder
+* Tweak: Optimized performance for integrations
+
+= 2.1.5: May 10, 2023 =
+* Feature: New advanced settings to protect admin and ajax requests
+* Feature: New advanced setting to enable the Email Encoder form within the frontend
+* Tweak: Better validation for script tags
+* Tweak: Changed old links from ironikus.com to wpemailencoder.com
+* Tweak: Optimzied the Encoder Form logic to save performance
+* Tweak: Various performance optimizations
+* Tweak: Deprecated the "Activate the encoder form" setting
+* Fix: In some occasions, backenbd sites did not work correctly with buffered content
 
 = 2.1.4: April 06, 2023 =
 * Provided compatibility for HTML attributes that start with an @ character ()
@@ -245,7 +426,7 @@ Yes, since version 1.3.0 also special characters are supported.
 * THIS PLUGIN WILL BE REFACTORED WITH THE NEXT UPDATE
 * TO PREPARE YOURSELF, YOU WILL FIND A LIST DOWN BELOW WITH THE CHANGES THAT AWAIT YOU
 * - The plugin will be simplified using automatically the best protection for your site
-* - The plugin will protect yout site out-of-the-box 
+* - The plugin will protect yout site out-of-the-box
 * - We introduce a site-wide protection, not only based on WordPress shortcodes (This includes protection for your FULL site)
 * - You will be able to choose the protection type. Available will be: Automatically (using Javascript), Automatically (Without Javascript), Protection Text, Entity encode
 * - The plugin structure will be optimized using the current WordPress standards
@@ -294,7 +475,7 @@ Yes, since version 1.3.0 also special characters are supported.
 * Added option protection text for encoded content (other than email addresses)
 
 = 1.3.0 =
-* Also support special chars for the javascript methods, like é, â, ö, Chinese chars etcetera
+* Also support special chars for the javascript methods, like Ã©, Ã¢, Ã¶, Chinese chars etcetera
 * Fixed bug unchecking options "use shortcode" and "use deprecated"
 
 = 1.2.1 =
